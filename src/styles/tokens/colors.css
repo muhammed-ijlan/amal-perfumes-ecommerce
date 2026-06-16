@@ -1,0 +1,64 @@
+/* Amal Perfumes — color tokens
+   Warm "oud noir" darks, ivory paper, burnished gold accent. */
+:root {
+  /* Base — noir (warm near-black, like dark oud resin) */
+  --noir-950: #14100a;
+  --noir-900: #1b150d;
+  --noir-800: #261d12;
+  --noir-700: #33281a;
+
+  /* Base — ivory (warm paper surfaces) */
+  --ivory-50: #fbf7ef;
+  --ivory-100: #f5eee1;
+  --ivory-200: #eae0cc;
+  --ivory-300: #dccfb4;
+
+  /* Base — gold (burnished brass accent) */
+  --gold-200: #ebd7ac;
+  --gold-300: #dfc18b;
+  --gold-400: #d2ae6e;
+  --gold-500: #bd9551;
+  --gold-600: #9e7838;
+
+  /* Base — taupe (warm neutrals for secondary text) */
+  --taupe-400: #a2917a;
+  --taupe-500: #877656;
+  --taupe-700: #5c5040;
+
+  /* Semantic — surfaces */
+  --surface-page: var(--ivory-50);
+  --surface-card: #fffdf8;
+  --surface-sunken: var(--ivory-100);
+  --surface-inverse: var(--noir-950);
+  --surface-inverse-raised: var(--noir-800);
+
+  /* Semantic — text */
+  --text-display: var(--noir-900);
+  --text-body: #3a2f20;
+  --text-muted: var(--taupe-700);
+  --text-faint: var(--taupe-400);
+  --text-on-dark: var(--ivory-50);
+  --text-on-dark-muted: #c7b998;
+  --text-accent: var(--gold-600);
+
+  /* Semantic — commerce */
+  --price: var(--noir-900);
+  --price-sale: #9a3b2e; /* burnt sienna, not alarm red */
+  --price-compare: var(--taupe-400);
+  --badge-sale-bg: var(--noir-900);
+  --badge-sale-fg: var(--gold-300);
+  --badge-soldout-bg: var(--ivory-200);
+  --badge-soldout-fg: var(--taupe-700);
+  --success: #4a6b45;
+
+  /* Semantic — lines & focus */
+  --line: rgba(38, 29, 18, 0.14);
+  --line-strong: rgba(38, 29, 18, 0.32);
+  --line-on-dark: rgba(251, 247, 239, 0.18);
+  --focus-ring: var(--gold-500);
+
+  /* Accent aliases */
+  --accent: var(--gold-500);
+  --accent-strong: var(--gold-600);
+  --accent-soft: var(--gold-200);
+}

@@ -1,0 +1,6 @@
+/* Global entry — design tokens + base element styles.
+   Component styling lives in co-located *.module.css files. */
+@import "../styles/tokens/colors.css";
+@import "../styles/tokens/typography.css";
+@import "../styles/tokens/spacing.css";
+@import "../styles/tokens/base.css";
