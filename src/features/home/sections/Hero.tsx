@@ -18,7 +18,6 @@ export function Hero() {
     <section className={styles.hero} aria-label="Amal Perfumes hero">
       <picture>
         <source media="(max-width: 719px)" srcSet={banners.heroMobile} />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           className={styles.heroImg}
           src={banners.heroDesktop}

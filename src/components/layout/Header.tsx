@@ -159,7 +159,6 @@ export function Header() {
             <div className={styles.searchInner}>
               <div className={styles.searchField}>
                 <Icon name="search" size={18} className={styles.searchFieldIcon} />
-                {/* eslint-disable-next-line jsx-a11y/no-autofocus */}
                 <input
                   autoFocus
                   value={query}
