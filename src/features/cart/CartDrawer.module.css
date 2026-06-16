@@ -3,6 +3,8 @@
   inset: 0;
   z-index: 100;
   pointer-events: none;
+  /* Clip the off-screen (translated) drawer so it never widens the page. */
+  overflow: hidden;
 }
 .root[data-open="true"] {
   pointer-events: auto;
