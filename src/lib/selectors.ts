@@ -26,6 +26,12 @@ export function imagedFirst<T extends { img?: string | null }>(list: readonly T[
   return [...list].sort((a, b) => (b.img ? 1 : 0) - (a.img ? 1 : 0));
 }
 
+/** Every product handle — used to pre-render the /products routes. */
+export const ALL_PRODUCT_HANDLES: readonly string[] = CATALOG.products.map((p) => p.handle);
+
+/** Every brand handle — used to pre-render the /collections routes. */
+export const ALL_BRAND_HANDLES: readonly string[] = CATALOG.brands.map((b) => b.handle);
+
 export function getBrandByHandle(handle: string): Brand | undefined {
   return CATALOG.brands.find((b) => b.handle === handle);
 }
