@@ -1,0 +1,194 @@
+.page {
+  background: var(--surface-page);
+}
+
+.hero {
+  background: var(--surface-inverse);
+  border-bottom: 1px solid var(--line-on-dark);
+}
+.heroInner {
+  padding-block: var(--space-8);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.breadcrumb {
+  display: flex;
+  gap: 8px;
+  font-family: var(--font-sans);
+  font-size: var(--text-2xs);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--text-on-dark-muted);
+}
+.crumbAccent {
+  color: var(--gold-300);
+}
+.title {
+  color: var(--ivory-50);
+  font-size: var(--text-3xl);
+}
+.lede {
+  font-family: var(--font-sans);
+  font-size: var(--text-md);
+  color: var(--text-on-dark-muted);
+  max-width: 56ch;
+  margin: 0;
+}
+
+.grid {
+  padding-block: var(--space-7) var(--space-9);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-5);
+}
+
+.card {
+  display: grid;
+  grid-template-columns: 0.85fr 1.15fr;
+  overflow: hidden;
+  height: 100%;
+  background: var(--surface-card);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-card);
+  transition:
+    border-color var(--duration-base) var(--ease-luxe),
+    box-shadow var(--duration-base) var(--ease-luxe);
+}
+.card:hover {
+  border-color: var(--gold-500);
+  box-shadow: var(--shadow-raised);
+}
+
+.logoPanel {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 230px;
+  background: var(--noir-950);
+  overflow: hidden;
+  text-align: center;
+}
+.cardHero {
+  opacity: 0.35;
+  transform: scale(1);
+  transition: transform var(--duration-slow) var(--ease-luxe);
+}
+.card:hover .cardHero {
+  transform: scale(1.06);
+}
+.cardScrim {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, rgba(20, 16, 10, 0.25), rgba(20, 16, 10, 0.75));
+}
+.cardLogo {
+  position: relative;
+  z-index: 1;
+  max-height: 64px;
+  max-width: 70%;
+  object-fit: contain;
+  filter: grayscale(1) brightness(1.7);
+}
+
+.details {
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.detailHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cardName {
+  font-size: var(--text-xl);
+}
+.cardCount {
+  font-family: var(--font-sans);
+  font-size: var(--text-2xs);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--text-accent);
+  white-space: nowrap;
+}
+.cardStory {
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  margin: 0;
+  line-height: var(--leading-normal);
+}
+.cardPrice {
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  color: var(--text-body);
+}
+.cardStock {
+  color: var(--text-faint);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+.chip {
+  padding: 5px 12px;
+  background: transparent;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-sans);
+  font-size: var(--text-2xs);
+  letter-spacing: var(--tracking-wide);
+  color: var(--text-muted);
+  transition:
+    color var(--duration-fast) var(--ease-luxe),
+    border-color var(--duration-fast) var(--ease-luxe);
+}
+.chip:hover {
+  color: var(--text-body);
+  border-color: var(--gold-400);
+}
+.explore {
+  margin-top: auto;
+  align-self: flex-start;
+  padding-top: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--text-body);
+  transition: color var(--duration-fast) var(--ease-luxe);
+}
+.card:hover .explore {
+  color: var(--accent-strong);
+}
+
+@media (max-width: 1079px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 719px) {
+  .title {
+    font-size: var(--text-2xl);
+  }
+  .card {
+    grid-template-columns: 1fr;
+  }
+  .logoPanel {
+    min-height: 150px;
+  }
+  .details {
+    padding: var(--space-5);
+  }
+}
