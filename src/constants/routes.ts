@@ -5,6 +5,7 @@
 export const ROUTES = {
   home: "/",
   brands: "/brands",
+  about: "/about",
   contact: "/contact",
   product: (handle: string) => `/products/${encodeURIComponent(handle)}`,
   collection: (handle: string) => `/collections/${encodeURIComponent(handle)}`,

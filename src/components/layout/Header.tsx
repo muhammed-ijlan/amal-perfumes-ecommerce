@@ -78,6 +78,9 @@ export function Header() {
               >
                 Brands <Icon name="chevronDown" size={13} />
               </Link>
+              <Link href={ROUTES.about} className={styles.navLink}>
+                About
+              </Link>
               <Link href={ROUTES.contact} className={styles.navLink}>
                 Contact Us
               </Link>
@@ -113,6 +116,9 @@ export function Header() {
           <nav className={styles.mobileMenu}>
             <Link href={ROUTES.home} className={styles.navLink}>
               Home
+            </Link>
+            <Link href={ROUTES.about} className={styles.navLink}>
+              About
             </Link>
             <Link href={ROUTES.contact} className={styles.navLink}>
               Contact Us
