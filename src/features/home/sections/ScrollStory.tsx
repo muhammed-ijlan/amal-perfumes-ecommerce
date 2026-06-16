@@ -8,7 +8,6 @@ import { ROUTES } from "@/constants/routes";
 import { getProduct } from "@/lib/selectors";
 import { useReducedMotion } from "@/lib/hooks/useReducedMotion";
 import { useScrollProgress } from "@/lib/hooks/useScrollProgress";
-import { useViewport } from "@/lib/hooks/useViewport";
 import styles from "./ScrollStory.module.css";
 
 const { banners } = CATALOG;
@@ -207,7 +206,6 @@ function ChapterText({ chapter, visible, pinned }: { chapter: Chapter; visible: 
 export function OudChapters() {
   const ref = useRef<HTMLElement>(null);
   const reduced = useReducedMotion();
-  const { isMobile } = useViewport();
   const progress = useScrollProgress(ref, reduced);
   const n = CHAPTERS.length;
 
