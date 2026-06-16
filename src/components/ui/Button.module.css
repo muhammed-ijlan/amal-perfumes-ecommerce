@@ -1,0 +1,116 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-sans);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--duration-fast) var(--ease-luxe),
+    color var(--duration-fast) var(--ease-luxe),
+    border-color var(--duration-fast) var(--ease-luxe),
+    transform var(--duration-fast) var(--ease-luxe);
+}
+
+.button:active {
+  transform: scale(0.98);
+}
+
+.button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.button:disabled:active {
+  transform: none;
+}
+
+.fullWidth {
+  width: 100%;
+}
+
+/* Sizes */
+.sm {
+  height: 36px;
+  padding: 0 16px;
+  font-size: var(--text-2xs);
+}
+.md {
+  height: 46px;
+  padding: 0 28px;
+  font-size: var(--text-xs);
+}
+.lg {
+  height: 56px;
+  padding: 0 40px;
+  font-size: var(--text-sm);
+}
+
+/* Variants — light surfaces */
+.primary {
+  background: var(--noir-900);
+  color: var(--ivory-50);
+  border-color: var(--noir-900);
+}
+.primary:hover:not(:disabled) {
+  background: var(--noir-700);
+  color: var(--gold-200);
+  border-color: var(--noir-700);
+}
+
+.outline {
+  background: transparent;
+  color: var(--noir-900);
+  border-color: var(--line-strong);
+}
+.outline:hover:not(:disabled) {
+  background: var(--noir-900);
+  color: var(--ivory-50);
+  border-color: var(--noir-900);
+}
+
+.ghost {
+  background: transparent;
+  color: var(--noir-900);
+  border-color: transparent;
+}
+.ghost:hover:not(:disabled) {
+  color: var(--gold-600);
+}
+
+/* Variants — inverse (noir surfaces) */
+.inverse.primary {
+  background: var(--ivory-50);
+  color: var(--noir-900);
+  border-color: var(--ivory-50);
+}
+.inverse.primary:hover:not(:disabled) {
+  background: var(--gold-300);
+  color: var(--noir-950);
+  border-color: var(--gold-300);
+}
+
+.inverse.outline {
+  background: transparent;
+  color: var(--ivory-50);
+  border-color: var(--line-on-dark);
+}
+.inverse.outline:hover:not(:disabled) {
+  background: var(--ivory-50);
+  color: var(--noir-900);
+  border-color: var(--ivory-50);
+}
+
+.inverse.ghost {
+  background: transparent;
+  color: var(--ivory-50);
+  border-color: transparent;
+}
+.inverse.ghost:hover:not(:disabled) {
+  color: var(--gold-300);
+}

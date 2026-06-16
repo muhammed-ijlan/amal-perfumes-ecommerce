@@ -1,0 +1,33 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  font-family: var(--font-sans);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.sale {
+  background: var(--badge-sale-bg);
+  color: var(--badge-sale-fg);
+}
+.soldout {
+  background: var(--badge-soldout-bg);
+  color: var(--badge-soldout-fg);
+}
+.gold {
+  background: transparent;
+  color: var(--text-accent);
+  border-color: var(--gold-400);
+}
+.default {
+  background: transparent;
+  color: var(--text-muted);
+  border-color: var(--line-strong);
+}
