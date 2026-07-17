@@ -1,16 +1,19 @@
+"use client";
+
+import { useMemo } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/ui/Icon";
 import { Container } from "@/components/layout/Container";
 import { RemoteImage } from "@/components/media/RemoteImage";
 import { Reveal } from "@/components/motion/Reveal";
 import { CATALOG } from "@/data/catalog";
+import { useCatalog } from "@/data/catalog-context";
 import { ROUTES } from "@/constants/routes";
 import { formatINR } from "@/lib/format";
 import { imagedFirst, productsByBrand } from "@/lib/selectors";
-import type { Brand, Product } from "@/types/catalog";
+import type { Brand, Catalog, Product } from "@/types/catalog";
 
-const { brands, brandStories } = CATALOG;
-const storyByHandle = new Map(brandStories.map((story) => [story.handle, story]));
+const storyByHandle = new Map(CATALOG.brandStories.map((story) => [story.handle, story]));
 
 interface House extends Brand {
   count: number;
@@ -22,8 +25,8 @@ interface House extends Brand {
   hero: string | null;
 }
 
-function enrich(brand: Brand): House {
-  const items = productsByBrand(brand.name);
+function enrich(catalog: Catalog, brand: Brand): House {
+  const items = productsByBrand(catalog, brand.name);
   const prices = items.map((p) => p.price);
   const picks = imagedFirst(items).slice(0, 3);
   const story = storyByHandle.get(brand.handle);
@@ -39,10 +42,14 @@ function enrich(brand: Brand): House {
   };
 }
 
-const houses = brands.map(enrich).sort((a, b) => b.count - a.count);
-
 /** Brands index — every authorised house with facts from the catalogue. */
 export function BrandsView() {
+  const catalog = useCatalog();
+  const houses = useMemo(
+    () => catalog.brands.map((brand) => enrich(catalog, brand)).sort((a, b) => b.count - a.count),
+    [catalog],
+  );
+
   return (
     <main className="bg-surface-page">
       <section className="bg-surface-inverse border-b border-line-on-dark">
@@ -54,7 +61,7 @@ export function BrandsView() {
           </nav>
           <h1 className="text-ivory-50 text-3xl max-mobile:text-2xl">The Houses We Carry</h1>
           <p className="font-sans text-base text-text-on-dark-muted max-w-[56ch]">
-            {brands.length} authorised fragrance houses — every bottle 100% genuine, sourced directly
+            {catalog.brands.length} authorised fragrance houses — every bottle 100% genuine, sourced directly
             from brand partners.
           </p>
         </Container>

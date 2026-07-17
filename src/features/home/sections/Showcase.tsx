@@ -1,3 +1,5 @@
+"use client";
+
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import { Container } from "@/components/layout/Container";
@@ -10,14 +12,16 @@ import { ButtonLink } from "@/components/ui/ButtonLink";
 import { RemoteImage } from "@/components/media/RemoteImage";
 import { Reveal } from "@/components/motion/Reveal";
 import { CATALOG } from "@/data/catalog";
+import { useCatalog } from "@/data/catalog-context";
 import { ROUTES } from "@/constants/routes";
 import { TRUST_STRIP, WHY_CHOOSE_ICONS } from "@/constants/ui";
 import type { Product } from "@/types/catalog";
 
-const { store, brands, videos, banners, faq } = CATALOG;
+const { store, videos, banners, faq } = CATALOG;
 
 /** "Premium Fragrance Houses" — partner logo grid on noir. */
 export function BrandHouses() {
+  const { brands } = useCatalog();
   return (
     <section className="bg-surface-inverse">
       <Container className="py-16">

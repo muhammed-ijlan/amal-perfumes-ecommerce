@@ -1,7 +1,9 @@
 "use client";
 
+import { useMemo } from "react";
 import { useCart } from "@/features/cart/CartProvider";
 import { CATALOG } from "@/data/catalog";
+import { useCatalog } from "@/data/catalog-context";
 import { ROUTES } from "@/constants/routes";
 import { imagedFirst, pickByHandles } from "@/lib/selectors";
 import { Hero } from "./sections/Hero";
@@ -20,9 +22,6 @@ import { HouseStories, ImmersiveCTA, LayeringGuide } from "./sections/Editorial"
 import { OudChapters, ScrollStory } from "./sections/ScrollStory";
 
 const { sections, banners } = CATALOG;
-const bestSellers = pickByHandles(sections.bestSellers);
-const trending = imagedFirst(pickByHandles(sections.trending));
-const exclusive = imagedFirst(pickByHandles(sections.exclusive));
 
 /**
  * Homepage — the live-site section order, elevated with scroll-reveal
@@ -30,6 +29,10 @@ const exclusive = imagedFirst(pickByHandles(sections.exclusive));
  */
 export function HomeView() {
   const { add } = useCart();
+  const catalog = useCatalog();
+  const bestSellers = useMemo(() => pickByHandles(catalog, sections.bestSellers), [catalog]);
+  const trending = useMemo(() => imagedFirst(pickByHandles(catalog, sections.trending)), [catalog]);
+  const exclusive = useMemo(() => imagedFirst(pickByHandles(catalog, sections.exclusive)), [catalog]);
 
   return (
     <main>

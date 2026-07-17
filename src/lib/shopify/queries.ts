@@ -13,6 +13,9 @@ export const SHOP_INFO_QUERY = `#graphql
   }
 `;
 
+/** Paginated product listing. `collections` is queried per product so the
+ *  fragrance house (brand) can be derived — this store files products under
+ *  brand collections while `vendor` is just the shop's own name. */
 export const PRODUCTS_QUERY = `#graphql
   query Products($first: Int!, $after: String) {
     products(first: $first, after: $after, sortKey: TITLE) {
@@ -28,15 +31,24 @@ export const PRODUCTS_QUERY = `#graphql
           vendor
           tags
           availableForSale
+          description
           featuredImage {
             url
             altText
           }
-          images(first: 2) {
+          images(first: 10) {
             edges {
               node {
                 url
                 altText
+              }
+            }
+          }
+          collections(first: 5) {
+            edges {
+              node {
+                handle
+                title
               }
             }
           }

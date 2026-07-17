@@ -1,23 +1,20 @@
 /**
- * Catalogue access layer. All reads of `CATALOG` go through these pure helpers
- * so pages/components never reach into the raw data shape directly.
+ * Catalogue access layer — pure helpers over an explicit `Catalog` so the same
+ * functions serve both server code (live catalog via `getLiveCatalog()`) and
+ * client components (via `useCatalog()`). Pages/components never reach into
+ * the raw data shape directly.
  */
 import { CATALOG } from "@/data/catalog";
-import type { Brand, DiscoverItem, Product } from "@/types/catalog";
+import type { Brand, Catalog, DiscoverItem, Product } from "@/types/catalog";
 
-/** O(1) handle → product index. */
-export const PRODUCTS_BY_HANDLE: ReadonlyMap<string, Product> = new Map(
-  CATALOG.products.map((p) => [p.handle, p]),
-);
-
-export function getProduct(handle: string): Product | undefined {
-  return PRODUCTS_BY_HANDLE.get(handle);
+export function getProduct(catalog: Catalog, handle: string): Product | undefined {
+  return catalog.products.find((p) => p.handle === handle);
 }
 
 /** Resolve a list of handles to products, dropping any that are unknown. */
-export function pickByHandles(handles: readonly string[]): Product[] {
+export function pickByHandles(catalog: Catalog, handles: readonly string[]): Product[] {
   return handles
-    .map((handle) => PRODUCTS_BY_HANDLE.get(handle))
+    .map((handle) => getProduct(catalog, handle))
     .filter((p): p is Product => p !== undefined);
 }
 
@@ -26,22 +23,23 @@ export function imagedFirst<T extends { img?: string | null }>(list: readonly T[
   return [...list].sort((a, b) => (b.img ? 1 : 0) - (a.img ? 1 : 0));
 }
 
-/** Every product handle — used to pre-render the /products routes. */
+/**
+ * Seed handles used to pre-render routes at build time. Live products/brands
+ * beyond these still resolve at request time (dynamicParams + ISR).
+ */
 export const ALL_PRODUCT_HANDLES: readonly string[] = CATALOG.products.map((p) => p.handle);
-
-/** Every brand handle — used to pre-render the /collections routes. */
 export const ALL_BRAND_HANDLES: readonly string[] = CATALOG.brands.map((b) => b.handle);
 
-export function getBrandByHandle(handle: string): Brand | undefined {
-  return CATALOG.brands.find((b) => b.handle === handle);
+export function getBrandByHandle(catalog: Catalog, handle: string): Brand | undefined {
+  return catalog.brands.find((b) => b.handle === handle);
 }
 
-export function getBrandByName(name: string): Brand | undefined {
-  return CATALOG.brands.find((b) => b.name === name);
+export function getBrandByName(catalog: Catalog, name: string): Brand | undefined {
+  return catalog.brands.find((b) => b.name === name);
 }
 
-export function productsByBrand(name: string): Product[] {
-  return CATALOG.products.filter((p) => p.brand === name);
+export function productsByBrand(catalog: Catalog, name: string): Product[] {
+  return catalog.products.filter((p) => p.brand === name);
 }
 
 /**
@@ -49,13 +47,13 @@ export function productsByBrand(name: string): Product[] {
  * resolve through one key namespace (matching the prototype's `discover` index).
  * Note facets are normalised into the DiscoverItem shape on the way out.
  */
-export function getDiscoverItem(key: string): DiscoverItem | undefined {
-  const direct = [...CATALOG.families, ...CATALOG.moods, ...CATALOG.occasions].find(
+export function getDiscoverItem(catalog: Catalog, key: string): DiscoverItem | undefined {
+  const direct = [...catalog.families, ...catalog.moods, ...catalog.occasions].find(
     (item) => item.key === key,
   );
   if (direct) return direct;
 
-  const note = CATALOG.noteFilters.find((n) => n.key === key);
+  const note = catalog.noteFilters.find((n) => n.key === key);
   if (note) {
     return {
       key: note.key,
@@ -68,7 +66,7 @@ export function getDiscoverItem(key: string): DiscoverItem | undefined {
   return undefined;
 }
 
-/** Every discovery key — used to pre-render the /discover routes. */
+/** Every discovery key — used to pre-render the /discover routes (static editorial). */
 export const ALL_DISCOVER_KEYS: readonly string[] = [
   ...CATALOG.families,
   ...CATALOG.moods,
@@ -81,21 +79,22 @@ export const ALL_DISCOVER_KEYS: readonly string[] = [
  * (optionally including the note pyramid, as the homepage note explorer does).
  */
 export function productsByMatch(
+  catalog: Catalog,
   matchSource: string,
   options: { includeNotes?: boolean } = {},
 ): Product[] {
   const re = new RegExp(matchSource, "i");
-  return CATALOG.products.filter((p) => {
+  return catalog.products.filter((p) => {
     const notes = options.includeNotes ? " " + JSON.stringify(p.notes ?? "") : "";
     return re.test(`${p.title} ${p.profile ?? ""}${notes}`);
   });
 }
 
-/** Predictive search over the captured catalogue (title + brand). */
-export function searchProducts(query: string, limit = 5): Product[] {
+/** Predictive search over the catalogue (title + brand). */
+export function searchProducts(catalog: Catalog, query: string, limit = 5): Product[] {
   const q = query.trim().toLowerCase();
   if (!q) return [];
-  return CATALOG.products
+  return catalog.products
     .filter((p) => `${p.title} ${p.brand}`.toLowerCase().includes(q))
     .slice(0, limit);
 }

@@ -1,18 +1,23 @@
+"use client";
+
 import Link from "next/link";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { RemoteImage } from "@/components/media/RemoteImage";
 import { Reveal } from "@/components/motion/Reveal";
 import { Container } from "@/components/layout/Container";
 import { CATALOG } from "@/data/catalog";
+import { useCatalog } from "@/data/catalog-context";
 import { ROUTES } from "@/constants/routes";
 import { formatINR } from "@/lib/format";
 import { getProduct } from "@/lib/selectors";
 
-const { banners, brands } = CATALOG;
-const featured = getProduct("lattafa-khamrah");
+const { banners } = CATALOG;
 
 /** Cinematic full-bleed hero — slow zoom, gold rule, featured-product chip, scroll cue. */
 export function Hero() {
+  const catalog = useCatalog();
+  const featured = getProduct(catalog, "lattafa-khamrah");
+
   return (
     <section
       className="relative h-[min(86vh,760px)] min-h-[600px] overflow-hidden bg-noir-950 max-mobile:h-[82vh] max-mobile:min-h-[480px]"
@@ -43,7 +48,7 @@ export function Hero() {
         </Reveal>
         <Reveal delay={220} distance={20}>
           <p className="max-w-[44ch] font-sans text-lg font-light text-ivory-200 max-mobile:text-sm">
-            100% genuine fragrances from {brands.length} authorised partner houses — delivered across
+            100% genuine fragrances from {catalog.brands.length} authorised partner houses — delivered across
             India, cash on delivery available.
           </p>
         </Reveal>

@@ -9,6 +9,7 @@ import { Icon } from "@/components/ui/Icon";
 import { RemoteImage } from "@/components/media/RemoteImage";
 import { Reveal } from "@/components/motion/Reveal";
 import { CATALOG } from "@/data/catalog";
+import { useCatalog } from "@/data/catalog-context";
 import { ROUTES } from "@/constants/routes";
 import { imagedFirst, productsByMatch } from "@/lib/selectors";
 import type { DiscoverItem, NoteFilter, Product } from "@/types/catalog";
@@ -127,10 +128,11 @@ export function MoodOccasion() {
 
 /** Interactive note explorer — typographic note rail + live product proof. */
 export function NotesExplorer({ onAdd }: { onAdd: (product: Product) => void }) {
+  const catalog = useCatalog();
   const [active, setActive] = useState<NoteFilter>(() => noteFilters[0]!);
   const matches = useMemo(
-    () => imagedFirst(productsByMatch(active.match, { includeNotes: true })).slice(0, 3),
-    [active],
+    () => imagedFirst(productsByMatch(catalog, active.match, { includeNotes: true })).slice(0, 3),
+    [catalog, active],
   );
 
   return (

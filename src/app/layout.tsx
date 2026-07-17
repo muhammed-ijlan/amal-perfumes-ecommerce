@@ -4,9 +4,14 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { CartDrawer } from "@/features/cart/CartDrawer";
 import { CATALOG } from "@/data/catalog";
+import { CatalogProvider } from "@/data/catalog-context";
+import { getLiveCatalog } from "@/lib/shopify/live-catalog";
 import { SITE } from "@/config/site";
 import { Providers } from "./providers";
 import "./globals.css";
+
+/** Site-wide ISR — pages re-render (and the live catalogue refetches) every 5 minutes. */
+export const revalidate = 300;
 
 const display = Cormorant_Garamond({
   subsets: ["latin"],
@@ -57,18 +62,22 @@ export const viewport: Viewport = {
   themeColor: "#14100a",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const catalog = await getLiveCatalog();
+
   return (
     <html lang="en" className={`${display.variable} ${sans.variable}`}>
       <body>
-        <Providers>
-          <div className="flex min-h-dvh flex-col bg-surface-page [&>main]:[flex:1_0_auto]">
-            <Header />
-            {children}
-            <Footer />
-          </div>
-          <CartDrawer />
-        </Providers>
+        <CatalogProvider catalog={catalog}>
+          <Providers>
+            <div className="flex min-h-dvh flex-col bg-surface-page [&>main]:[flex:1_0_auto]">
+              <Header />
+              {children}
+              <Footer />
+            </div>
+            <CartDrawer />
+          </Providers>
+        </CatalogProvider>
       </body>
     </html>
   );

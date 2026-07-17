@@ -6,7 +6,7 @@ import { Container } from "@/components/layout/Container";
 import { ProductCard } from "@/components/commerce/ProductCard";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
-import { CATALOG } from "@/data/catalog";
+import { useCatalog } from "@/data/catalog-context";
 import { ROUTES } from "@/constants/routes";
 import type { SortKey } from "@/constants/ui";
 import { SORT_OPTIONS, sortProducts } from "@/lib/sorting";
@@ -26,19 +26,13 @@ const PRICE_BUCKETS: PriceBucket[] = [
   { key: "8000plus", label: "₹8,000 & Above", test: (p) => p >= 8000 },
 ];
 
-const { products } = CATALOG;
-const TOTAL = products.length;
-
-const BRANDS: ReadonlyArray<[string, number]> = Array.from(
-  products.reduce((map, p) => map.set(p.brand, (map.get(p.brand) ?? 0) + 1), new Map<string, number>()),
-).sort(([a], [b]) => a.localeCompare(b));
-
 const CHECKBOX = "h-[15px] w-[15px] shrink-0 cursor-pointer accent-noir-900";
 const FILTER_LABEL = "font-sans text-2xs font-medium tracking-caps uppercase text-text-muted";
 
 /** All-products catalogue page — search, brand/price/availability filters, dense grid. No hero/editorial content. */
 export function ShopView() {
   const { add } = useCart();
+  const { products } = useCatalog();
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [selectedBrands, setSelectedBrands] = useState<Set<string>>(new Set());
@@ -54,6 +48,18 @@ export function ShopView() {
     const id = setTimeout(() => setDebouncedQuery(query), 150);
     return () => clearTimeout(id);
   }, [query]);
+
+  const total = products.length;
+  const brandCounts = useMemo<ReadonlyArray<[string, number]>>(
+    () =>
+      Array.from(
+        products.reduce(
+          (map, p) => map.set(p.brand, (map.get(p.brand) ?? 0) + 1),
+          new Map<string, number>(),
+        ),
+      ).sort(([a], [b]) => a.localeCompare(b)),
+    [products],
+  );
 
   const activeBucket = PRICE_BUCKETS.find((b) => b.key === priceBucket) ?? null;
 
@@ -75,7 +81,7 @@ export function ShopView() {
     if (inStockOnly) list = list.filter((p) => !p.soldOut);
     if (onSaleOnly) list = list.filter((p) => isOnSale(p.price, p.compareAt));
     return sortProducts(list, sort);
-  }, [debouncedQuery, selectedBrands, activeBucket, inStockOnly, onSaleOnly, sort]);
+  }, [products, debouncedQuery, selectedBrands, activeBucket, inStockOnly, onSaleOnly, sort]);
 
   const activeFilterCount =
     selectedBrands.size + (priceBucket ? 1 : 0) + (inStockOnly ? 1 : 0) + (onSaleOnly ? 1 : 0);
@@ -102,7 +108,7 @@ export function ShopView() {
         </nav>
         <h1 className="mt-2 text-3xl">All Fragrances</h1>
         <p className="mt-2 font-sans text-sm text-text-muted">
-          {TOTAL} fragrance{TOTAL === 1 ? "" : "s"} across {BRANDS.length} authorised houses
+          {total} fragrance{total === 1 ? "" : "s"} across {brandCounts.length} authorised houses
         </p>
       </Container>
 
@@ -142,7 +148,7 @@ export function ShopView() {
             <div className="flex flex-col gap-3 border-t border-line pt-6">
               <span className={FILTER_LABEL}>Brand</span>
               <div className="hscroll flex max-h-[320px] flex-col gap-3 overflow-y-auto pr-1">
-                {BRANDS.map(([brand, count]) => (
+                {brandCounts.map(([brand, count]) => (
                   <label key={brand} className="group flex cursor-pointer items-center gap-2.5">
                     <input
                       type="checkbox"
@@ -243,10 +249,10 @@ export function ShopView() {
                 <span className="font-sans text-sm text-text-muted">
                   {hasActiveFilters ? (
                     <>
-                      {visible.length} of {TOTAL} fragrances
+                      {visible.length} of {total} fragrances
                     </>
                   ) : (
-                    <>{TOTAL} fragrances</>
+                    <>{total} fragrances</>
                   )}
                 </span>
               </div>

@@ -10,6 +10,11 @@ export interface ShopifyImage {
   altText: string | null;
 }
 
+export interface ShopifyCollectionRef {
+  handle: string;
+  title: string;
+}
+
 export interface ShopifyProductNode {
   id: string;
   handle: string;
@@ -17,8 +22,10 @@ export interface ShopifyProductNode {
   vendor: string;
   tags: string[];
   availableForSale: boolean;
+  description?: string;
   featuredImage: ShopifyImage | null;
   images: { edges: { node: ShopifyImage }[] };
+  collections: { edges: { node: ShopifyCollectionRef }[] };
   priceRange: { minVariantPrice: ShopifyMoney };
   compareAtPriceRange?: { maxVariantPrice: ShopifyMoney };
 }
@@ -27,6 +34,19 @@ export interface ShopifyProductsResponse {
   products: {
     pageInfo: { hasNextPage: boolean; endCursor: string | null };
     edges: { node: ShopifyProductNode }[];
+  };
+}
+
+export interface ShopifyCollectionNode {
+  id: string;
+  handle: string;
+  title: string;
+  image: ShopifyImage | null;
+}
+
+export interface ShopifyCollectionsResponse {
+  collections: {
+    edges: { node: ShopifyCollectionNode }[];
   };
 }
 

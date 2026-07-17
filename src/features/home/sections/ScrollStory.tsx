@@ -1,13 +1,15 @@
 "use client";
 
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { RemoteImage } from "@/components/media/RemoteImage";
 import { CATALOG } from "@/data/catalog";
+import { useCatalog } from "@/data/catalog-context";
 import { ROUTES } from "@/constants/routes";
 import { getProduct } from "@/lib/selectors";
 import { useReducedMotion } from "@/lib/hooks/useReducedMotion";
 import { useScrollProgress } from "@/lib/hooks/useScrollProgress";
+import type { Catalog } from "@/types/catalog";
 
 const { banners } = CATALOG;
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
@@ -154,7 +156,7 @@ interface Chapter {
   href?: string;
 }
 
-const CHAPTERS: Chapter[] = [
+const buildChapters = (catalog: Catalog): Chapter[] => [
   {
     eyebrow: "Heritage",
     title: "The Art of Oud",
@@ -165,13 +167,13 @@ const CHAPTERS: Chapter[] = [
     eyebrow: "Attar & Oudh",
     title: "Oil, Not Alcohol",
     copy: "True attars are oil-based and alcohol-free — a richer, longer-lasting aroma that sits close to the skin. A small touch on the pulse points is all it takes.",
-    img: getProduct("kiswa-attar")?.img ?? undefined,
+    img: getProduct(catalog, "kiswa-attar")?.img ?? undefined,
   },
   {
     eyebrow: "The Collection",
     title: "Oud, Uncompromised",
     copy: "From pure attar oils to modern Eau de Parfum, every oud in our collection comes sealed from authorised partners — the tradition, uncompromised.",
-    img: getProduct("lattafa-ameer-al-oudh")?.img ?? undefined,
+    img: getProduct(catalog, "lattafa-ameer-al-oudh")?.img ?? undefined,
     cta: "Explore the Oud Collection",
     href: ROUTES.discover("oud"),
   },
@@ -215,13 +217,15 @@ export function OudChapters() {
   const ref = useRef<HTMLElement>(null);
   const reduced = useReducedMotion();
   const progress = useScrollProgress(ref, reduced);
-  const n = CHAPTERS.length;
+  const catalog = useCatalog();
+  const chapters = useMemo(() => buildChapters(catalog), [catalog]);
+  const n = chapters.length;
 
   if (reduced) {
     return (
       <section className="mt-24 bg-surface-inverse">
         <div className="mx-auto flex max-w-[1320px] flex-col gap-16 px-[clamp(1rem,4vw,3rem)] py-24">
-          {CHAPTERS.map((chapter) => (
+          {chapters.map((chapter) => (
             <ChapterText key={chapter.title} chapter={chapter} visible={1} pinned={false} />
           ))}
         </div>
@@ -236,7 +240,7 @@ export function OudChapters() {
       <div className="sticky top-0 h-screen overflow-hidden">
         <div className="mx-auto grid h-full max-w-[1320px] grid-cols-[1.05fr_1fr] items-center gap-16 px-[clamp(1rem,4vw,3rem)] max-mobile:grid-cols-1 max-mobile:grid-rows-[auto_auto] max-mobile:content-center max-mobile:gap-6">
           <div className="relative h-[60vh] max-mobile:order-2 max-mobile:h-[46vh]">
-            {CHAPTERS.map((chapter, i) => (
+            {chapters.map((chapter, i) => (
               <ChapterText
                 key={chapter.title}
                 chapter={chapter}
@@ -246,7 +250,7 @@ export function OudChapters() {
             ))}
           </div>
           <div className="relative h-[66vh] max-mobile:order-1 max-mobile:h-[38vh]">
-            {CHAPTERS.map((chapter, i) => {
+            {chapters.map((chapter, i) => {
               const visible = clamp01(1 - Math.abs(seg - i) * 1.7);
               return chapter.img ? (
                 <div

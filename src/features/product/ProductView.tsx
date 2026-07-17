@@ -13,7 +13,7 @@ import { Accordion } from "@/components/commerce/Accordion";
 import { SectionHeader } from "@/components/layout/SectionHeader";
 import { Container } from "@/components/layout/Container";
 import { RemoteImage } from "@/components/media/RemoteImage";
-import { CATALOG } from "@/data/catalog";
+import { useCatalog } from "@/data/catalog-context";
 import { ROUTES } from "@/constants/routes";
 import { PDP_DELIVERY_STEPS, PDP_REASSURANCE } from "@/constants/ui";
 import { getBrandByName, productsByBrand } from "@/lib/selectors";
@@ -23,6 +23,7 @@ import type { Product } from "@/types/catalog";
 /** Product page (PDP) — gallery, buy box, specs, fragrance story, FAQ, more-from-brand. */
 export function ProductView({ product }: { product: Product }) {
   const { add } = useCart();
+  const catalog = useCatalog();
   const images = useMemo(
     () =>
       product.gallery ??
@@ -38,8 +39,8 @@ export function ProductView({ product }: { product: Product }) {
     setQty(1);
   }, [product.handle]);
 
-  const brandHandle = getBrandByName(product.brand)?.handle;
-  const more = productsByBrand(product.brand)
+  const brandHandle = getBrandByName(catalog, product.brand)?.handle;
+  const more = productsByBrand(catalog, product.brand)
     .filter((p) => p.handle !== product.handle)
     .slice(0, 4);
   const whenToWear = product.whenToWear;
@@ -237,7 +238,7 @@ export function ProductView({ product }: { product: Product }) {
         ) : null}
         <div className="max-w-[760px]">
           <SectionHeader eyebrow="Questions" title="Frequently Asked" align="left" />
-          <Accordion items={CATALOG.faq} defaultOpen={-1} className="mt-6" />
+          <Accordion items={catalog.faq} defaultOpen={-1} className="mt-6" />
         </div>
       </Container>
     </main>

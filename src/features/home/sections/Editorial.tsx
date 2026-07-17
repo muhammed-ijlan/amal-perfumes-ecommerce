@@ -1,3 +1,5 @@
+"use client";
+
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import { Container } from "@/components/layout/Container";
@@ -7,6 +9,7 @@ import { ButtonLink } from "@/components/ui/ButtonLink";
 import { RemoteImage } from "@/components/media/RemoteImage";
 import { Reveal } from "@/components/motion/Reveal";
 import { CATALOG } from "@/data/catalog";
+import { useCatalog } from "@/data/catalog-context";
 import { ROUTES } from "@/constants/routes";
 import { formatINR } from "@/lib/format";
 import { pickByHandles } from "@/lib/selectors";
@@ -15,6 +18,7 @@ const { layering, brandStories, banners } = CATALOG;
 
 /** The Art of Layering — concierge knowledge with real catalogue pairings. */
 export function LayeringGuide() {
+  const catalog = useCatalog();
   return (
     <Container as="section" className="pt-24">
       <Reveal>
@@ -22,7 +26,7 @@ export function LayeringGuide() {
       </Reveal>
       <div className="mt-8 grid grid-cols-3 gap-6 max-tablet:grid-cols-1">
         {layering.map((combo, i) => {
-          const pair = pickByHandles(combo.handles);
+          const pair = pickByHandles(catalog, combo.handles);
           const total = pair.reduce((sum, product) => sum + product.price, 0);
           return (
             <Reveal key={combo.name} delay={i * 100}>
@@ -58,6 +62,7 @@ export function LayeringGuide() {
 
 /** Featured house stories — editorial brand band with signature bottles. */
 export function HouseStories() {
+  const catalog = useCatalog();
   return (
     <Container as="section" className="pt-24">
       <Reveal>
@@ -65,7 +70,7 @@ export function HouseStories() {
       </Reveal>
       <div className="mt-8 grid grid-cols-2 gap-6 max-tablet:grid-cols-1">
         {brandStories.map((house, i) => {
-          const signatures = pickByHandles(house.signatures);
+          const signatures = pickByHandles(catalog, house.signatures);
           return (
             <Reveal key={house.handle} delay={(i % 2) * 110}>
               <article className="grid h-full grid-cols-[0.9fr_1.1fr] overflow-hidden rounded-sm border border-line bg-surface-card shadow-card max-mobile:grid-cols-1">

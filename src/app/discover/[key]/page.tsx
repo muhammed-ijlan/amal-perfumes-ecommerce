@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ALL_DISCOVER_KEYS, getDiscoverItem, productsByMatch } from "@/lib/selectors";
+import { getLiveCatalog } from "@/lib/shopify/live-catalog";
 import { CollectionView } from "@/features/collection/CollectionView";
 
 interface PageProps {
@@ -13,7 +14,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { key } = await params;
-  const item = getDiscoverItem(key);
+  const item = getDiscoverItem(await getLiveCatalog(), key);
   if (!item) return {};
   return {
     title: item.label,
@@ -23,7 +24,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function DiscoverPage({ params }: PageProps) {
   const { key } = await params;
-  const item = getDiscoverItem(key);
+  const catalog = await getLiveCatalog();
+  const item = getDiscoverItem(catalog, key);
   if (!item) notFound();
 
   return (
@@ -31,7 +33,7 @@ export default async function DiscoverPage({ params }: PageProps) {
       title={item.label}
       crumb="Discover"
       subPrefix={item.sub}
-      products={productsByMatch(item.match)}
+      products={productsByMatch(catalog, item.match)}
     />
   );
 }

@@ -7,13 +7,14 @@ import { Icon } from "@/components/ui/Icon";
 import { Price } from "@/components/ui/Price";
 import { RemoteImage } from "@/components/media/RemoteImage";
 import { CATALOG } from "@/data/catalog";
+import { useCatalog } from "@/data/catalog-context";
 import { ROUTES } from "@/constants/routes";
 import { ANNOUNCEMENT } from "@/constants/ui";
 import { searchProducts } from "@/lib/selectors";
 import { useViewport } from "@/lib/hooks/useViewport";
 import { useCart } from "@/features/cart/CartProvider";
 
-const { store, brands } = CATALOG;
+const { store } = CATALOG;
 
 const GUTTER = "px-[clamp(1rem,4vw,3rem)]";
 const NAV_LINK =
@@ -29,6 +30,8 @@ const ICON_BTN =
 export function Header() {
   const { isMobile } = useViewport();
   const { count, open: openCart } = useCart();
+  const catalog = useCatalog();
+  const { brands } = catalog;
   const pathname = usePathname();
 
   const [searchOpen, setSearchOpen] = useState(false);
@@ -36,7 +39,7 @@ export function Header() {
   const [brandsOpen, setBrandsOpen] = useState(false);
   const [query, setQuery] = useState("");
 
-  const results = useMemo(() => searchProducts(query, 5), [query]);
+  const results = useMemo(() => searchProducts(catalog, query, 5), [catalog, query]);
 
   // Close every overlay whenever the route changes.
   useEffect(() => {
