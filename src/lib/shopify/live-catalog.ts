@@ -96,11 +96,12 @@ function toProduct(
     img,
     imgAlt,
     gallery,
-    // Editorial enrichment — static wins where it exists (curated copy beats
-    // the raw store tags, which mix audience notes and brand names).
+    // API-first content: the store's own description and tags win; the seed
+    // only fills gaps. Notes/specs/tagline stay app editorial — the Storefront
+    // API has no source for them (they'd need metafields).
     tagline: staticProduct?.tagline,
-    tags: staticProduct?.tags ?? node.tags.slice(0, 4),
-    profile: staticProduct?.profile ?? (node.description || undefined),
+    tags: node.tags.length ? node.tags.slice(0, 4) : staticProduct?.tags,
+    profile: (node.description || undefined) ?? staticProduct?.profile,
     specs: staticProduct?.specs,
     notes: staticProduct?.notes,
     whenToWear: staticProduct?.whenToWear,
