@@ -1,7 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import type { ButtonSize, ButtonVariant } from "./Button";
-import styles from "./Button.module.css";
+import { buttonClasses, type ButtonSize, type ButtonVariant } from "./Button";
 
 export interface ButtonLinkProps {
   href: string;
@@ -16,7 +15,7 @@ export interface ButtonLinkProps {
   rel?: string;
 }
 
-/** A Next.js link styled identically to {@link Button} (shares Button.module.css). */
+/** A Next.js link styled identically to {@link Button}. */
 export function ButtonLink({
   href,
   variant = "primary",
@@ -29,19 +28,13 @@ export function ButtonLink({
   target,
   rel,
 }: ButtonLinkProps) {
-  const classes = [
-    styles.button,
-    styles[variant],
-    styles[size],
-    inverse ? styles.inverse : null,
-    fullWidth ? styles.fullWidth : null,
-    className,
-  ]
-    .filter(Boolean)
-    .join(" ");
-
   return (
-    <Link href={href} className={classes} target={target} rel={rel}>
+    <Link
+      href={href}
+      className={buttonClasses({ variant, size, inverse, fullWidth, className })}
+      target={target}
+      rel={rel}
+    >
       {icon}
       {children}
     </Link>

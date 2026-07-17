@@ -1,5 +1,4 @@
 import { Icon } from "./Icon";
-import styles from "./QuantityStepper.module.css";
 
 export interface QuantityStepperProps {
   value?: number;
@@ -22,20 +21,41 @@ export function QuantityStepper({
   const step = (delta: number) => onChange?.(Math.min(max, Math.max(min, value + delta)));
 
   return (
-    <div className={[styles.stepper, inverse ? styles.inverse : null, className].filter(Boolean).join(" ")}>
+    <div
+      className={[
+        "inline-flex items-center rounded-sm border",
+        inverse ? "border-line-on-dark" : "border-line-strong",
+        className,
+      ]
+        .filter(Boolean)
+        .join(" ")}
+    >
       <button
         type="button"
-        className={styles.btn}
+        className={[
+          "grid h-11 w-11 place-items-center border-0 bg-transparent cursor-pointer transition-opacity duration-[160ms] ease-luxe disabled:cursor-not-allowed disabled:opacity-30",
+          inverse ? "text-text-on-dark" : "text-text-body",
+        ].join(" ")}
         disabled={value <= min}
         onClick={() => step(-1)}
         aria-label="Decrease quantity"
       >
         <Icon name="minus" size={14} />
       </button>
-      <span className={styles.value}>{value}</span>
+      <span
+        className={[
+          "min-w-9 text-center font-sans text-base [font-variant-numeric:tabular-nums]",
+          inverse ? "text-text-on-dark" : "text-text-body",
+        ].join(" ")}
+      >
+        {value}
+      </span>
       <button
         type="button"
-        className={styles.btn}
+        className={[
+          "grid h-11 w-11 place-items-center border-0 bg-transparent cursor-pointer transition-opacity duration-[160ms] ease-luxe disabled:cursor-not-allowed disabled:opacity-30",
+          inverse ? "text-text-on-dark" : "text-text-body",
+        ].join(" ")}
         disabled={value >= max}
         onClick={() => step(1)}
         aria-label="Increase quantity"
