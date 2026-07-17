@@ -1,3 +1,4 @@
+import { memo } from "react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
 import { Price } from "@/components/ui/Price";
@@ -18,8 +19,12 @@ export interface ProductCardProps {
 /**
  * Product tile — sunken-ivory image well, hover cross-fade to the alternate
  * shot, serif title, price lockup, and a quiet add action revealed on hover.
+ *
+ * Memoised: grids render up to ~120 of these (see ShopView), and `product` /
+ * `onAdd` are referentially stable across re-filters, so this skips re-render
+ * for every card whose props didn't actually change.
  */
-export function ProductCard({ product, compact = false, onAdd, className }: ProductCardProps) {
+function ProductCardImpl({ product, compact = false, onAdd, className }: ProductCardProps) {
   const { handle, title, brand, price, compareAt, img, imgAlt, soldOut, tagline } = product;
   const onSale = isOnSale(price, compareAt);
   const percent = discountPercent(price, compareAt);
@@ -108,3 +113,5 @@ export function ProductCard({ product, compact = false, onAdd, className }: Prod
     </article>
   );
 }
+
+export const ProductCard = memo(ProductCardImpl);

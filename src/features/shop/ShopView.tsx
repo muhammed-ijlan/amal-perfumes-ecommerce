@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Container } from "@/components/layout/Container";
 import { ProductCard } from "@/components/commerce/ProductCard";
@@ -40,12 +40,20 @@ const FILTER_LABEL = "font-sans text-2xs font-medium tracking-caps uppercase tex
 export function ShopView() {
   const { add } = useCart();
   const [query, setQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
   const [selectedBrands, setSelectedBrands] = useState<Set<string>>(new Set());
   const [priceBucket, setPriceBucket] = useState<string | null>(null);
   const [inStockOnly, setInStockOnly] = useState(false);
   const [onSaleOnly, setOnSaleOnly] = useState(false);
   const [sort, setSort] = useState<SortKey>("featured");
   const [filtersOpen, setFiltersOpen] = useState(false);
+
+  // Debounce the search text so fast typing doesn't re-filter/re-render the
+  // full grid on every keystroke — only once the user pauses.
+  useEffect(() => {
+    const id = setTimeout(() => setDebouncedQuery(query), 150);
+    return () => clearTimeout(id);
+  }, [query]);
 
   const activeBucket = PRICE_BUCKETS.find((b) => b.key === priceBucket) ?? null;
 
@@ -59,7 +67,7 @@ export function ShopView() {
   };
 
   const visible = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = debouncedQuery.trim().toLowerCase();
     let list = products;
     if (q) list = list.filter((p) => `${p.title} ${p.brand}`.toLowerCase().includes(q));
     if (selectedBrands.size) list = list.filter((p) => selectedBrands.has(p.brand));
@@ -67,14 +75,15 @@ export function ShopView() {
     if (inStockOnly) list = list.filter((p) => !p.soldOut);
     if (onSaleOnly) list = list.filter((p) => isOnSale(p.price, p.compareAt));
     return sortProducts(list, sort);
-  }, [query, selectedBrands, activeBucket, inStockOnly, onSaleOnly, sort]);
+  }, [debouncedQuery, selectedBrands, activeBucket, inStockOnly, onSaleOnly, sort]);
 
   const activeFilterCount =
     selectedBrands.size + (priceBucket ? 1 : 0) + (inStockOnly ? 1 : 0) + (onSaleOnly ? 1 : 0);
-  const hasActiveFilters = activeFilterCount > 0 || query.trim().length > 0;
+  const hasActiveFilters = activeFilterCount > 0 || debouncedQuery.trim().length > 0;
 
   const clearAll = () => {
     setQuery("");
+    setDebouncedQuery("");
     setSelectedBrands(new Set());
     setPriceBucket(null);
     setInStockOnly(false);
@@ -118,7 +127,10 @@ export function ShopView() {
               {query ? (
                 <button
                   type="button"
-                  onClick={() => setQuery("")}
+                  onClick={() => {
+                    setQuery("");
+                    setDebouncedQuery("");
+                  }}
                   aria-label="Clear search"
                   className="shrink-0 cursor-pointer border-0 bg-transparent text-text-faint transition-colors hover:text-text-body"
                 >
