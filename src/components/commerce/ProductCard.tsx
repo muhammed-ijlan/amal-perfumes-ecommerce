@@ -5,7 +5,6 @@ import { RemoteImage } from "@/components/media/RemoteImage";
 import { ROUTES } from "@/constants/routes";
 import { discountPercent, isOnSale } from "@/lib/format";
 import type { Product } from "@/types/catalog";
-import styles from "./ProductCard.module.css";
 
 export interface ProductCardProps {
   product: Product;
@@ -27,22 +26,32 @@ export function ProductCard({ product, compact = false, onAdd, className }: Prod
   const href = ROUTES.product(handle);
 
   return (
-    <article className={[styles.card, compact ? styles.compact : null, className].filter(Boolean).join(" ")}>
-      <div className={styles.well}>
+    <article className={["group block", className].filter(Boolean).join(" ")}>
+      <div className="relative aspect-[4/5] overflow-hidden rounded-sm border border-line bg-surface-sunken">
         {img ? (
           <>
-            <RemoteImage src={img} alt={title} fill className={styles.image} />
+            <RemoteImage
+              src={img}
+              alt={title}
+              fill
+              className="scale-100 transition-[transform_600ms_var(--ease-luxe)] group-hover:scale-[1.04]"
+            />
             {imgAlt ? (
-              <RemoteImage src={imgAlt} alt="" fill className={`${styles.image} ${styles.imageAlt}`} />
+              <RemoteImage
+                src={imgAlt}
+                alt=""
+                fill
+                className="scale-100 opacity-0 transition-[opacity_280ms_var(--ease-luxe),transform_600ms_var(--ease-luxe)] group-hover:scale-[1.04] group-hover:opacity-100"
+              />
             ) : null}
           </>
         ) : (
-          <div className={styles.placeholder}>
-            <span className={styles.monogram}>{title.slice(0, 1)}</span>
+          <div className="absolute inset-0 grid place-items-center">
+            <span className="font-display text-3xl italic text-ivory-300">{title.slice(0, 1)}</span>
           </div>
         )}
 
-        <div className={styles.badges}>
+        <div className="absolute left-2.5 top-2.5 z-[3] flex gap-1.5">
           {soldOut ? (
             <Badge variant="soldout">Sold Out</Badge>
           ) : onSale ? (
@@ -52,12 +61,15 @@ export function ProductCard({ product, compact = false, onAdd, className }: Prod
 
         {/* Full-bleed click target over the image (mouse affordance; the meta
             link below carries the accessible name). */}
-        <Link href={href} className={styles.cover} aria-hidden tabIndex={-1} />
+        <Link href={href} className="absolute inset-0 z-[2] block" aria-hidden tabIndex={-1} />
 
         {onAdd ? (
           <button
             type="button"
-            className={[styles.add, soldOut ? styles.soldOut : null].filter(Boolean).join(" ")}
+            className={[
+              "absolute bottom-2.5 left-2.5 right-2.5 z-[3] h-[42px] translate-y-1.5 cursor-pointer rounded-xs border-0 bg-noir-900 font-sans text-2xs font-medium tracking-caps uppercase opacity-0 transition-[opacity_280ms_var(--ease-luxe),transform_280ms_var(--ease-luxe)] group-hover:translate-y-0 group-hover:opacity-100",
+              soldOut ? "text-text-on-dark-muted cursor-not-allowed" : "text-gold-200",
+            ].join(" ")}
             disabled={soldOut}
             onClick={() => onAdd(product)}
           >
@@ -66,16 +78,31 @@ export function ProductCard({ product, compact = false, onAdd, className }: Prod
         ) : null}
       </div>
 
-      <Link href={href} className={styles.meta}>
-        <span className={styles.brand}>{brand}</span>
-        <span className={styles.title}>{title}</span>
-        {tagline && !compact ? <span className={styles.tagline}>{tagline}</span> : null}
+      <Link
+        href={href}
+        className={[
+          "flex flex-col gap-1 pt-3.5 text-center",
+          compact ? "gap-0.5 pt-2.5" : "",
+        ].join(" ")}
+      >
+        <span className="font-sans text-2xs tracking-caps uppercase text-text-faint">{brand}</span>
+        <span
+          className={[
+            "font-display font-medium leading-snug text-text-display max-mobile:text-lg",
+            compact ? "text-lg" : "text-xl",
+          ].join(" ")}
+        >
+          {title}
+        </span>
+        {tagline && !compact ? (
+          <span className="font-display text-sm italic text-text-muted max-mobile:hidden">{tagline}</span>
+        ) : null}
         <Price
           amount={price}
           compareAt={compareAt}
           size={compact ? "sm" : "md"}
           showPercent={false}
-          className={styles.price}
+          className="mt-0.5 justify-center"
         />
       </Link>
     </article>

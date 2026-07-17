@@ -1,5 +1,4 @@
 import type { FragranceNotes as Notes } from "@/types/catalog";
-import styles from "./FragranceNotes.module.css";
 
 export interface FragranceNotesProps {
   notes: Notes;
@@ -18,12 +17,25 @@ export function FragranceNotes({ notes, inverse = false, className }: FragranceN
   ];
 
   return (
-    <div className={[styles.notes, inverse ? styles.inverse : null, className].filter(Boolean).join(" ")}>
+    <div className={["grid grid-cols-3 max-mobile:grid-cols-1", className].filter(Boolean).join(" ")}>
       {tiers.map((tier) => (
-        <div key={tier.label} className={styles.tier}>
-          <span className={styles.label}>{tier.label}</span>
-          <span className={styles.items}>
-            {tier.items.length ? tier.items.join(" · ") : <span className={styles.empty}>—</span>}
+        <div
+          key={tier.label}
+          className={[
+            "flex min-w-0 flex-col gap-2.5 px-6 max-mobile:px-0 max-mobile:py-4",
+            "[&+&]:border-l [&+&]:max-mobile:border-l-0 [&+&]:max-mobile:border-t",
+            inverse ? "[&+&]:border-line-on-dark" : "[&+&]:border-line",
+          ].join(" ")}
+        >
+          <span className="font-sans text-2xs font-medium tracking-caps uppercase text-text-accent">
+            {tier.label}
+          </span>
+          <span className={["font-display text-lg leading-normal", inverse ? "text-text-on-dark" : "text-text-body"].join(" ")}>
+            {tier.items.length ? (
+              tier.items.join(" · ")
+            ) : (
+              <span className={inverse ? "text-text-on-dark-muted" : "text-text-muted"}>—</span>
+            )}
           </span>
         </div>
       ))}
