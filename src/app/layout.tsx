@@ -6,7 +6,6 @@ import { CartDrawer } from "@/features/cart/CartDrawer";
 import { CATALOG } from "@/data/catalog";
 import { SITE } from "@/config/site";
 import { Providers } from "./providers";
-import styles from "./layout.module.css";
 import "./globals.css";
 
 const display = Cormorant_Garamond({
@@ -63,7 +62,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`${display.variable} ${sans.variable}`}>
       <body>
         <Providers>
-          <div className={styles.shell}>
+          <div className="flex min-h-dvh flex-col bg-surface-page [&>main]:[flex:1_0_auto]">
             <Header />
             {children}
             <Footer />

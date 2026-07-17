@@ -1,5 +1,4 @@
 import type { CSSProperties, ReactNode } from "react";
-import styles from "./Container.module.css";
 
 type ContainerElement = "div" | "section" | "header" | "footer" | "nav" | "main";
 
@@ -13,7 +12,12 @@ export interface ContainerProps {
 /** Centered content column: max-width 1320px with the responsive page gutter. */
 export function Container({ as: Tag = "div", className, style, children }: ContainerProps) {
   return (
-    <Tag className={[styles.container, className].filter(Boolean).join(" ")} style={style}>
+    <Tag
+      className={["mx-auto w-full max-w-[1320px] px-[clamp(1rem,4vw,3rem)]", className]
+        .filter(Boolean)
+        .join(" ")}
+      style={style}
+    >
       {children}
     </Tag>
   );
