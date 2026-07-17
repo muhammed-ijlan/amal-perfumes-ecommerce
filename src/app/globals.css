@@ -1,6 +1,192 @@
-/* Global entry — design tokens + base element styles.
-   Component styling lives in co-located *.module.css files. */
-@import "../styles/tokens/colors.css";
-@import "../styles/tokens/typography.css";
-@import "../styles/tokens/spacing.css";
-@import "../styles/tokens/base.css";
+@import "tailwindcss";
+
+/* Amal Perfumes — design tokens, mapped into Tailwind's theme so components
+   use plain utility classes (bg-noir-900, text-accent, shadow-card, ...). */
+@theme {
+  /* Colors — base palette (warm "oud noir" darks, ivory paper, burnished gold) */
+  --color-noir-950: #14100a;
+  --color-noir-900: #1b150d;
+  --color-noir-800: #261d12;
+  --color-noir-700: #33281a;
+
+  --color-ivory-50: #fbf7ef;
+  --color-ivory-100: #f5eee1;
+  --color-ivory-200: #eae0cc;
+  --color-ivory-300: #dccfb4;
+
+  --color-gold-200: #ebd7ac;
+  --color-gold-300: #dfc18b;
+  --color-gold-400: #d2ae6e;
+  --color-gold-500: #bd9551;
+  --color-gold-600: #9e7838;
+
+  --color-taupe-400: #a2917a;
+  --color-taupe-500: #877656;
+  --color-taupe-700: #5c5040;
+
+  /* Colors — semantic */
+  --color-surface-page: var(--color-ivory-50);
+  --color-surface-card: #fffdf8;
+  --color-surface-sunken: var(--color-ivory-100);
+  --color-surface-inverse: var(--color-noir-950);
+  --color-surface-inverse-raised: var(--color-noir-800);
+
+  --color-text-display: var(--color-noir-900);
+  --color-text-body: #3a2f20;
+  --color-text-muted: var(--color-taupe-700);
+  --color-text-faint: var(--color-taupe-400);
+  --color-text-on-dark: var(--color-ivory-50);
+  --color-text-on-dark-muted: #c7b998;
+  --color-text-accent: var(--color-gold-600);
+
+  --color-price: var(--color-noir-900);
+  --color-price-sale: #9a3b2e; /* burnt sienna, not alarm red */
+  --color-price-compare: var(--color-taupe-400);
+  --color-badge-sale-bg: var(--color-noir-900);
+  --color-badge-sale-fg: var(--color-gold-300);
+  --color-badge-soldout-bg: var(--color-ivory-200);
+  --color-badge-soldout-fg: var(--color-taupe-700);
+  --color-success: #4a6b45;
+
+  --color-line: rgba(38, 29, 18, 0.14);
+  --color-line-strong: rgba(38, 29, 18, 0.32);
+  --color-line-on-dark: rgba(251, 247, 239, 0.18);
+  --color-focus-ring: var(--color-gold-500);
+
+  --color-accent: var(--color-gold-500);
+  --color-accent-strong: var(--color-gold-600);
+  --color-accent-soft: var(--color-gold-200);
+
+  /* Typography — scale (overrides Tailwind's defaults to the brand scale) */
+  --text-2xs: 0.6875rem; /* 11px — fine print, badges */
+  --text-xs: 0.75rem; /* 12px — eyebrows, meta */
+  --text-sm: 0.875rem; /* 14px — UI, secondary */
+  --text-lg: 1.1875rem; /* 19px — lead paragraph */
+  --text-xl: 1.5rem; /* 24px — card titles (serif) */
+  --text-2xl: 2rem; /* 32px — section titles */
+  --text-3xl: 2.75rem; /* 44px — page titles */
+  --text-4xl: 3.75rem; /* 60px — hero */
+  --text-5xl: 5rem; /* 80px — oversized hero */
+
+  /* Typography — tracking */
+  --tracking-tight: -0.01em;
+  --tracking-wide: 0.08em;
+  --tracking-caps: 0.18em; /* uppercase eyebrows / buttons */
+  --tracking-caps-xl: 0.32em;
+
+  /* Typography — leading */
+  --leading-tight: 1.05;
+  --leading-snug: 1.2;
+  --leading-normal: 1.55;
+  --leading-loose: 1.75;
+
+  /* Radii — luxury = near-sharp. No pill buttons except chips. */
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius-md: 6px;
+  --radius-pill: 999px;
+
+  /* Shadows — soft, warm-tinted, low contrast */
+  --shadow-card: 0 1px 2px rgba(27, 21, 13, 0.05), 0 6px 24px rgba(27, 21, 13, 0.06);
+  --shadow-raised: 0 2px 6px rgba(27, 21, 13, 0.08), 0 16px 48px rgba(27, 21, 13, 0.12);
+  --shadow-overlay: 0 8px 24px rgba(27, 21, 13, 0.18), 0 32px 80px rgba(27, 21, 13, 0.22);
+  --shadow-gold-glow: 0 0 0 1px var(--color-gold-300);
+
+  /* Motion */
+  --ease-luxe: cubic-bezier(0.22, 0.61, 0.36, 1);
+
+  /* Breakpoints — mirrors src/constants/ui.ts BREAKPOINTS (mobile/tablet).
+     Use `mobile:`/`tablet:` for min-width and `max-mobile:`/`max-tablet:` for max-width. */
+  --breakpoint-mobile: 720px;
+  --breakpoint-tablet: 1080px;
+}
+
+/* Fonts are injected as CSS variables by next/font on the <html> element
+   (see layout.tsx); `inline` reuses them instead of redeclaring at :root. */
+@theme inline {
+  --font-display: var(--font-display);
+  --font-sans: var(--font-sans);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-surface-page text-text-body font-sans text-base font-normal leading-normal;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply m-0 font-display font-medium leading-snug text-text-display;
+    text-wrap: balance;
+  }
+
+  p {
+    @apply m-0;
+    text-wrap: pretty;
+  }
+
+  a {
+    @apply text-inherit no-underline;
+  }
+
+  img {
+    @apply block max-w-full;
+  }
+
+  button {
+    @apply font-sans;
+  }
+
+  ::selection {
+    @apply bg-gold-200 text-noir-900;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+}
+
+@layer utilities {
+  /* Uppercase eyebrow label */
+  .eyebrow {
+    @apply font-sans text-xs font-medium tracking-caps uppercase text-text-accent;
+  }
+  /* Eyebrow on noir surfaces — lighter gold for contrast. */
+  .eyebrow-dark {
+    @apply text-gold-300;
+  }
+
+  /* Horizontal scroll rail with quiet scrollbar */
+  .hscroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-gold-400) transparent;
+  }
+  .hscroll::-webkit-scrollbar {
+    height: 6px;
+    width: 6px;
+  }
+  .hscroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .hscroll::-webkit-scrollbar-thumb {
+    @apply bg-ivory-300;
+    border-radius: 3px;
+  }
+  .hscroll::-webkit-scrollbar-thumb:hover {
+    @apply bg-gold-400;
+  }
+}
