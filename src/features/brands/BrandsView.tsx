@@ -8,7 +8,6 @@ import { ROUTES } from "@/constants/routes";
 import { formatINR } from "@/lib/format";
 import { imagedFirst, productsByBrand } from "@/lib/selectors";
 import type { Brand, Product } from "@/types/catalog";
-import styles from "./BrandsView.module.css";
 
 const { brands, brandStories } = CATALOG;
 const storyByHandle = new Map(brandStories.map((story) => [story.handle, story]));
@@ -45,23 +44,23 @@ const houses = brands.map(enrich).sort((a, b) => b.count - a.count);
 /** Brands index — every authorised house with facts from the catalogue. */
 export function BrandsView() {
   return (
-    <main className={styles.page}>
-      <section className={styles.hero}>
-        <Container className={styles.heroInner}>
-          <nav className={styles.breadcrumb}>
+    <main className="bg-surface-page">
+      <section className="bg-surface-inverse border-b border-line-on-dark">
+        <Container className="py-16 flex flex-col gap-3">
+          <nav className="flex gap-2 font-sans text-2xs tracking-caps uppercase text-text-on-dark-muted">
             <Link href={ROUTES.home}>Home</Link>
             <span>/</span>
-            <span className={styles.crumbAccent}>Brands</span>
+            <span className="text-gold-300">Brands</span>
           </nav>
-          <h1 className={styles.title}>The Houses We Carry</h1>
-          <p className={styles.lede}>
+          <h1 className="text-ivory-50 text-3xl max-mobile:text-2xl">The Houses We Carry</h1>
+          <p className="font-sans text-base text-text-on-dark-muted max-w-[56ch]">
             {brands.length} authorised fragrance houses — every bottle 100% genuine, sourced directly
             from brand partners.
           </p>
         </Container>
       </section>
 
-      <Container as="section" className={styles.grid}>
+      <Container as="section" className="pt-12 pb-24 grid grid-cols-2 gap-6 max-tablet:grid-cols-1">
         {houses.map((house, i) => (
           <Reveal key={house.handle} delay={(i % 2) * 90}>
             <HouseCard house={house} />
@@ -79,37 +78,61 @@ function HouseCard({ house }: { house: House }) {
       : null;
 
   return (
-    <article className={styles.card}>
-      <Link href={ROUTES.collection(house.handle)} className={styles.logoPanel} aria-label={`Shop ${house.name}`}>
-        {house.hero ? <RemoteImage src={house.hero} alt="" fill className={styles.cardHero} /> : null}
-        <span className={styles.cardScrim} />
-        <RemoteImage src={house.logo} alt={`${house.name} logo`} className={styles.cardLogo} />
+    <article className="group grid grid-cols-[0.85fr_1.15fr] overflow-hidden h-full bg-surface-card rounded-sm border border-line shadow-card transition-[border-color_280ms_var(--ease-luxe),box-shadow_280ms_var(--ease-luxe)] hover:border-gold-500 hover:shadow-raised max-mobile:grid-cols-1">
+      <Link
+        href={ROUTES.collection(house.handle)}
+        className="relative grid place-items-center min-h-[230px] bg-noir-950 overflow-hidden text-center max-mobile:min-h-[150px]"
+        aria-label={`Shop ${house.name}`}
+      >
+        {house.hero ? (
+          <RemoteImage
+            src={house.hero}
+            alt=""
+            fill
+            className="opacity-35 scale-100 transition-[transform_600ms_var(--ease-luxe)] group-hover:scale-[1.06]"
+          />
+        ) : null}
+        <span className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(20,16,10,0.25),rgba(20,16,10,0.75))]" />
+        <RemoteImage
+          src={house.logo}
+          alt={`${house.name} logo`}
+          className="relative z-[1] max-h-16 max-w-[70%] object-contain [filter:grayscale(1)_brightness(1.7)]"
+        />
       </Link>
 
-      <div className={styles.details}>
-        <div className={styles.detailHead}>
-          <h2 className={styles.cardName}>{house.name}</h2>
-          <span className={styles.cardCount}>
+      <div className="p-8 flex flex-col gap-2.5 max-mobile:p-6">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className="text-xl">{house.name}</h2>
+          <span className="font-sans text-2xs tracking-caps uppercase text-text-accent whitespace-nowrap">
             {house.count} fragrance{house.count === 1 ? "" : "s"}
           </span>
         </div>
-        {house.story ? <p className={styles.cardStory}>{house.story}</p> : null}
+        {house.story ? (
+          <p className="font-sans text-sm text-text-muted leading-normal">{house.story}</p>
+        ) : null}
         {priceRange ? (
-          <span className={styles.cardPrice}>
+          <span className="font-sans text-sm text-text-body">
             {priceRange}
-            <span className={styles.cardStock}> · {house.inStock} in stock</span>
+            <span className="text-text-faint"> · {house.inStock} in stock</span>
           </span>
         ) : null}
         {house.picks.length ? (
-          <div className={styles.chips}>
+          <div className="flex flex-wrap gap-1.5 mt-0.5">
             {house.picks.map((product) => (
-              <Link key={product.handle} href={ROUTES.product(product.handle)} className={styles.chip}>
+              <Link
+                key={product.handle}
+                href={ROUTES.product(product.handle)}
+                className="py-[5px] px-3 bg-transparent border border-line-strong rounded-pill font-sans text-2xs tracking-wide text-text-muted transition-[color_160ms_var(--ease-luxe),border-color_160ms_var(--ease-luxe)] hover:text-text-body hover:border-gold-400"
+              >
                 {product.title}
               </Link>
             ))}
           </div>
         ) : null}
-        <Link href={ROUTES.collection(house.handle)} className={styles.explore}>
+        <Link
+          href={ROUTES.collection(house.handle)}
+          className="mt-auto self-start pt-2.5 inline-flex items-center gap-2 font-sans text-xs font-medium tracking-caps uppercase text-text-body transition-[color_160ms_var(--ease-luxe)] group-hover:text-accent-strong"
+        >
           Explore the House <Icon name="arrowRight" size={13} />
         </Link>
       </div>
