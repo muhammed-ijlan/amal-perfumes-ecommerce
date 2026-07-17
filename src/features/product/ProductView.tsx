@@ -19,7 +19,6 @@ import { PDP_DELIVERY_STEPS, PDP_REASSURANCE } from "@/constants/ui";
 import { getBrandByName, productsByBrand } from "@/lib/selectors";
 import { useCart } from "@/features/cart/CartProvider";
 import type { Product } from "@/types/catalog";
-import styles from "./ProductView.module.css";
 
 /** Product page (PDP) — gallery, buy box, specs, fragrance story, FAQ, more-from-brand. */
 export function ProductView({ product }: { product: Product }) {
@@ -47,19 +46,23 @@ export function ProductView({ product }: { product: Product }) {
   const mainImage = images[activeImg] ?? images[0];
 
   return (
-    <main className={styles.page}>
-      <Container as="section" className={styles.top}>
+    <main className="bg-surface-page">
+      <Container
+        as="section"
+        className="grid grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] gap-16 pt-8 pb-24 max-tablet:grid-cols-1 max-tablet:gap-8"
+      >
         {/* Gallery */}
-        <div className={styles.gallery}>
+        <div className="flex items-start gap-[14px] max-mobile:flex-col-reverse max-mobile:items-stretch">
           {images.length > 1 ? (
-            <div className={`hscroll ${styles.thumbs}`}>
+            <div className="hscroll flex shrink-0 flex-col gap-2 max-h-[640px] overflow-y-auto max-mobile:max-h-none max-mobile:w-full max-mobile:flex-row max-mobile:overflow-x-auto max-mobile:overflow-y-visible">
               {images.map((src, i) => (
                 <button
                   key={src}
                   type="button"
-                  className={[styles.thumb, i === activeImg ? styles.thumbActive : null]
-                    .filter(Boolean)
-                    .join(" ")}
+                  className={[
+                    "relative h-[78px] w-16 shrink-0 cursor-pointer overflow-hidden rounded-xs border bg-surface-sunken p-0 transition-[border-color_160ms_var(--ease-luxe),opacity_160ms_var(--ease-luxe)]",
+                    i === activeImg ? "border-gold-500 opacity-100" : "border-line opacity-75",
+                  ].join(" ")}
                   onClick={() => setActiveImg(i)}
                   aria-label={`View image ${i + 1}`}
                 >
@@ -68,49 +71,53 @@ export function ProductView({ product }: { product: Product }) {
               ))}
             </div>
           ) : null}
-          <div className={styles.mainImage}>
+          <div className="relative flex-1 aspect-[4/5] overflow-hidden rounded-sm border border-line bg-surface-sunken max-mobile:w-full">
             {mainImage ? (
               <RemoteImage src={mainImage} alt={product.title} fill priority />
             ) : (
-              <span className={styles.mainMonogram}>{product.title.slice(0, 1)}</span>
+              <span className="absolute inset-0 grid place-items-center font-display text-3xl italic text-ivory-300">
+                {product.title.slice(0, 1)}
+              </span>
             )}
           </div>
         </div>
 
         {/* Buy box */}
-        <div className={styles.buyBox}>
-          <nav className={styles.breadcrumb}>
+        <div className="flex flex-col gap-[18px] pt-2">
+          <nav className="flex gap-2 font-sans text-2xs uppercase tracking-caps text-text-faint">
             <Link href={ROUTES.home}>Home</Link>
             <span>/</span>
             {brandHandle ? (
-              <Link href={ROUTES.collection(brandHandle)} className={styles.crumbAccent}>
+              <Link href={ROUTES.collection(brandHandle)} className="text-text-accent">
                 {product.brand}
               </Link>
             ) : (
-              <span className={styles.crumbAccent}>{product.brand}</span>
+              <span className="text-text-accent">{product.brand}</span>
             )}
           </nav>
 
           <div>
-            <h1 className={styles.title}>{product.title}</h1>
-            {product.tagline ? <p className={styles.tagline}>{product.tagline}</p> : null}
+            <h1 className="text-3xl max-mobile:text-2xl">{product.title}</h1>
+            {product.tagline ? (
+              <p className="mt-1.5 font-display text-xl italic text-text-muted">{product.tagline}</p>
+            ) : null}
           </div>
 
           <Price amount={product.price} compareAt={product.compareAt} size="lg" />
 
           {product.tags ? (
-            <div className={styles.tags}>
+            <div className="flex flex-wrap gap-2">
               {product.tags.map((tag) => (
                 <Badge key={tag}>{tag}</Badge>
               ))}
             </div>
           ) : null}
 
-          <div className={styles.actions}>
+          <div className="mt-1.5 flex flex-wrap items-center gap-3">
             <QuantityStepper value={qty} onChange={setQty} />
             <Button
               size="lg"
-              className={styles.addBtn}
+              className="min-w-[200px] flex-1"
               disabled={product.soldOut}
               icon={<Icon name="bag" size={16} />}
               onClick={() => add(product, qty)}
@@ -128,12 +135,12 @@ export function ProductView({ product }: { product: Product }) {
             Buy It Now
           </Button>
 
-          <div className={styles.deliveryRow}>
+          <div className="grid grid-cols-[1fr_auto_1fr_auto_1fr] items-center gap-1.5 rounded-sm border border-line bg-surface-sunken px-[14px] py-4">
             {PDP_DELIVERY_STEPS.map(({ icon, label }, i) => (
               <Fragment key={label}>
-                {i > 0 ? <span className={styles.deliveryDivider} /> : null}
-                <span className={styles.deliveryStep}>
-                  <Icon name={icon} size={18} className={styles.goldIcon} />
+                {i > 0 ? <span className="h-px min-w-6 bg-gold-400" /> : null}
+                <span className="flex flex-col items-center gap-1.5 text-center font-sans text-2xs uppercase tracking-wide text-text-muted">
+                  <Icon name={icon} size={18} className="text-gold-600" />
                   {label}
                 </span>
               </Fragment>
@@ -141,24 +148,35 @@ export function ProductView({ product }: { product: Product }) {
           </div>
 
           {product.specs ? (
-            <dl className={styles.specs}>
+            <dl className="m-0 border-t border-line">
               {Object.entries(product.specs).map(([key, value]) => (
-                <div key={key} className={styles.specRow}>
-                  <dt className={styles.specKey}>{key}</dt>
-                  <dd className={styles.specVal}>{value}</dd>
+                <div
+                  key={key}
+                  className="grid grid-cols-[160px_1fr] gap-4 border-b border-line px-0.5 py-2.5 max-mobile:grid-cols-[130px_1fr]"
+                >
+                  <dt className="self-center font-sans text-2xs font-medium uppercase tracking-caps text-text-faint">
+                    {key}
+                  </dt>
+                  <dd className="m-0 font-sans text-sm text-text-body">{value}</dd>
                 </div>
               ))}
             </dl>
           ) : null}
 
           <div
-            className={[styles.reassure, product.specs ? null : styles.reassureBordered]
+            className={[
+              "flex flex-wrap gap-[22px] pt-2.5",
+              product.specs ? null : "border-t border-line",
+            ]
               .filter(Boolean)
               .join(" ")}
           >
             {PDP_REASSURANCE.map(({ icon, label }) => (
-              <span key={label} className={styles.reassureItem}>
-                <Icon name={icon} size={16} className={styles.goldIcon} />
+              <span
+                key={label}
+                className="inline-flex items-center gap-2 font-sans text-2xs uppercase tracking-wide text-text-muted"
+              >
+                <Icon name={icon} size={16} className="text-gold-600" />
                 {label}
               </span>
             ))}
@@ -168,29 +186,31 @@ export function ProductView({ product }: { product: Product }) {
 
       {/* Fragrance story (noir) */}
       {product.profile ? (
-        <section className={styles.storyBand}>
-          <Container className={styles.storyInner}>
-            <div className={styles.storyHead}>
+        <section className="bg-surface-inverse">
+          <Container className="flex flex-col gap-12 py-16">
+            <div className="max-w-[760px]">
               <span className="eyebrow eyebrow-dark">Fragrance Profile</span>
-              <p className={styles.profile}>{product.profile}</p>
+              <p className="mt-3 font-display text-2xl leading-[1.4] text-ivory-100">{product.profile}</p>
             </div>
             {product.notes ? (
-              <FragranceNotes notes={product.notes} inverse className={styles.notes} />
+              <FragranceNotes notes={product.notes} inverse className="-ml-6 max-mobile:ml-0" />
             ) : null}
             {whenToWear ? (
-              <div className={styles.whenToWear}>
-                <span className={styles.whenLabel}>When to Wear</span>
+              <div className="max-w-[60ch] font-sans text-base text-text-on-dark-muted">
+                <span className="mb-2.5 block text-2xs font-medium uppercase tracking-caps text-gold-300">
+                  When to Wear
+                </span>
                 {Array.isArray(whenToWear) ? (
-                  <ul className={styles.whenList}>
+                  <ul className="m-0 flex list-none flex-col gap-2 p-0">
                     {whenToWear.map((line) => (
-                      <li key={line} className={styles.whenItem}>
-                        <span className={styles.whenDot}>·</span>
+                      <li key={line} className="flex items-baseline gap-3">
+                        <span className="shrink-0 text-gold-500">·</span>
                         {line}
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <p className={styles.whenText}>{whenToWear}</p>
+                  <p>{whenToWear}</p>
                 )}
               </div>
             ) : null}
@@ -199,7 +219,7 @@ export function ProductView({ product }: { product: Product }) {
       ) : null}
 
       {/* More from brand + FAQ */}
-      <Container as="section" className={styles.more}>
+      <Container as="section" className="py-24">
         {more.length > 0 ? (
           <>
             <SectionHeader
@@ -208,16 +228,16 @@ export function ProductView({ product }: { product: Product }) {
               align="left"
               action={brandHandle ? { label: "View All", href: ROUTES.collection(brandHandle) } : undefined}
             />
-            <div className={styles.moreGrid}>
+            <div className="mx-0 mt-8 mb-24 grid grid-cols-4 gap-6 max-tablet:grid-cols-3 max-mobile:grid-cols-2">
               {more.map((p) => (
                 <ProductCard key={p.handle} product={p} onAdd={(prod) => add(prod, 1)} />
               ))}
             </div>
           </>
         ) : null}
-        <div className={styles.faqWrap}>
+        <div className="max-w-[760px]">
           <SectionHeader eyebrow="Questions" title="Frequently Asked" align="left" />
-          <Accordion items={CATALOG.faq} defaultOpen={-1} className={styles.faq} />
+          <Accordion items={CATALOG.faq} defaultOpen={-1} className="mt-6" />
         </div>
       </Container>
     </main>
