@@ -6,15 +6,12 @@ import { usePathname } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
 import { Price } from "@/components/ui/Price";
 import { RemoteImage } from "@/components/media/RemoteImage";
-import { CATALOG } from "@/data/catalog";
 import { useCatalog } from "@/data/catalog-context";
 import { ROUTES } from "@/constants/routes";
 import { ANNOUNCEMENT } from "@/constants/ui";
 import { searchProducts } from "@/lib/selectors";
 import { useViewport } from "@/lib/hooks/useViewport";
 import { useCart } from "@/features/cart/CartProvider";
-
-const { store } = CATALOG;
 
 const GUTTER = "px-[clamp(1rem,4vw,3rem)]";
 const NAV_LINK =
@@ -31,7 +28,7 @@ export function Header() {
   const { isMobile } = useViewport();
   const { count, open: openCart } = useCart();
   const catalog = useCatalog();
-  const { brands } = catalog;
+  const { store, brands } = catalog;
   const pathname = usePathname();
 
   const [searchOpen, setSearchOpen] = useState(false);

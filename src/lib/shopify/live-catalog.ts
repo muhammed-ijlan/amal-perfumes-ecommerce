@@ -4,12 +4,13 @@ import { unstable_cache } from "next/cache";
 import { CATALOG } from "@/data/catalog";
 import type { Brand, Catalog, Product } from "@/types/catalog";
 import { shopifyClient } from "./client";
-import { COLLECTIONS_QUERY, PRODUCTS_QUERY } from "./queries";
+import { COLLECTIONS_QUERY, PRODUCTS_QUERY, SHOP_INFO_QUERY } from "./queries";
 import type {
   ShopifyCollectionNode,
   ShopifyCollectionsResponse,
   ShopifyProductNode,
   ShopifyProductsResponse,
+  ShopifyShopInfoResponse,
 } from "./types";
 
 /**
@@ -63,6 +64,12 @@ async function fetchCollections(): Promise<ShopifyCollectionNode[]> {
   return data.collections.edges.map((edge) => edge.node);
 }
 
+async function fetchShop(): Promise<ShopifyShopInfoResponse["shop"]> {
+  const { data, errors } = await shopifyClient.request<ShopifyShopInfoResponse>(SHOP_INFO_QUERY);
+  if (!data) throw new Error(`Storefront shop query failed: ${JSON.stringify(errors)}`);
+  return data.shop;
+}
+
 function toProduct(
   node: ShopifyProductNode,
   brandByCollectionHandle: ReadonlyMap<string, Brand>,
@@ -109,10 +116,30 @@ function toProduct(
 }
 
 async function assembleLiveCatalog(): Promise<Catalog> {
-  const [productNodes, collectionNodes] = await Promise.all([
+  const [productNodes, collectionNodes, shop] = await Promise.all([
     fetchAllProducts(),
     fetchCollections(),
+    fetchShop(),
   ]);
+
+  // Store identity and policy links from the API; static seed fills anything
+  // the merchant hasn't configured (brand logo, individual policies) plus the
+  // fields the API has no source for (address, WhatsApp, Instagram, ...).
+  const livePolicyUrl: Record<string, string | undefined> = {
+    "Privacy Policy": shop.privacyPolicy?.url,
+    "Terms & Conditions": shop.termsOfService?.url,
+    "Refund & Return Policy": shop.refundPolicy?.url,
+    "Shipping Policy": shop.shippingPolicy?.url,
+  };
+  const store: Catalog["store"] = {
+    ...CATALOG.store,
+    name: shop.name || CATALOG.store.name,
+    logo: shop.brand?.logo?.image?.url ?? CATALOG.store.logo,
+    policies: CATALOG.store.policies.map((policy) => {
+      const url = livePolicyUrl[policy.label];
+      return url ? { ...policy, url } : policy;
+    }),
+  };
 
   const liveCollectionsByHandle = new Map(collectionNodes.map((c) => [c.handle, c]));
 
@@ -144,7 +171,7 @@ async function assembleLiveCatalog(): Promise<Catalog> {
       (staticOrder.get(b.handle) ?? Number.MAX_SAFE_INTEGER),
   );
 
-  return { ...CATALOG, brands, products };
+  return { ...CATALOG, store, brands, products };
 }
 
 const cachedAssemble = unstable_cache(assembleLiveCatalog, ["shopify-live-catalog"], {

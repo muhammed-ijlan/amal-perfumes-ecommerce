@@ -50,10 +50,19 @@ export interface ShopifyCollectionsResponse {
   };
 }
 
+export interface ShopifyPolicy {
+  url: string;
+}
+
 export interface ShopifyShopInfoResponse {
   shop: {
     name: string;
     description: string | null;
     primaryDomain: { url: string };
+    brand: { logo: { image: ShopifyImage | null } | null } | null;
+    privacyPolicy: ShopifyPolicy | null;
+    termsOfService: ShopifyPolicy | null;
+    refundPolicy: ShopifyPolicy | null;
+    shippingPolicy: ShopifyPolicy | null;
   };
 }

@@ -5,11 +5,8 @@ import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { RemoteImage } from "@/components/media/RemoteImage";
-import { CATALOG } from "@/data/catalog";
 import { useCatalog } from "@/data/catalog-context";
 import { ROUTES } from "@/constants/routes";
-
-const { store } = CATALOG;
 
 const GUTTER = "px-[clamp(1rem,4vw,3rem)]";
 const LINK =
@@ -18,7 +15,7 @@ const COL_TITLE = "mb-4 font-sans text-2xs font-medium tracking-caps uppercase t
 
 /** Noir footer: newsletter, brand links, quick links/policies, store info. */
 export function Footer() {
-  const { brands } = useCatalog();
+  const { store, brands } = useCatalog();
   const [email, setEmail] = useState("");
   const [joined, setJoined] = useState(false);
 

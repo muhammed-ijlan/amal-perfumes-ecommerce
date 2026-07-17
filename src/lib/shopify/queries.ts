@@ -9,6 +9,25 @@ export const SHOP_INFO_QUERY = `#graphql
       primaryDomain {
         url
       }
+      brand {
+        logo {
+          image {
+            url
+          }
+        }
+      }
+      privacyPolicy {
+        url
+      }
+      termsOfService {
+        url
+      }
+      refundPolicy {
+        url
+      }
+      shippingPolicy {
+        url
+      }
     }
   }
 `;
