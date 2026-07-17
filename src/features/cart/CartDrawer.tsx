@@ -7,7 +7,6 @@ import { QuantityStepper } from "@/components/ui/QuantityStepper";
 import { RemoteImage } from "@/components/media/RemoteImage";
 import { formatINR } from "@/lib/format";
 import { useCart } from "./CartProvider";
-import styles from "./CartDrawer.module.css";
 
 /** Slide-over cart — lines, qty steppers, subtotal, checkout; empty state preserved. */
 export function CartDrawer() {
@@ -29,52 +28,82 @@ export function CartDrawer() {
   }, [isOpen, close]);
 
   return (
-    <div className={styles.root} data-open={isOpen} aria-hidden={!isOpen}>
-      <div className={styles.scrim} onClick={close} />
-      <aside className={styles.drawer} role="dialog" aria-modal="true" aria-label="Shopping cart">
-        <header className={styles.head}>
-          <h2 className={styles.title}>Your Cart{count ? ` (${count})` : ""}</h2>
-          <button type="button" className={styles.closeBtn} onClick={close} aria-label="Close cart">
+    <div
+      className={[
+        "fixed inset-0 z-[100] overflow-hidden",
+        isOpen ? "pointer-events-auto" : "pointer-events-none",
+      ].join(" ")}
+      data-open={isOpen}
+      aria-hidden={!isOpen}
+    >
+      <div
+        className={[
+          "absolute inset-0 bg-[rgba(20,16,10,0.5)] transition-[opacity_280ms_var(--ease-luxe)]",
+          isOpen ? "opacity-100" : "opacity-0",
+        ].join(" ")}
+        onClick={close}
+      />
+      <aside
+        className={[
+          "absolute inset-y-0 right-0 flex w-[420px] max-w-[92vw] flex-col bg-surface-card shadow-overlay transition-[transform_280ms_var(--ease-luxe)]",
+          isOpen ? "translate-x-0" : "translate-x-full",
+        ].join(" ")}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Shopping cart"
+      >
+        <header className="flex items-center justify-between border-b border-line px-6 py-[18px]">
+          <h2 className="text-xl">Your Cart{count ? ` (${count})` : ""}</h2>
+          <button
+            type="button"
+            className="grid h-11 w-11 place-items-center bg-transparent text-text-muted cursor-pointer"
+            onClick={close}
+            aria-label="Close cart"
+          >
             <Icon name="x" size={20} />
           </button>
         </header>
 
         {lines.length === 0 ? (
-          <div className={styles.empty}>
-            <Icon name="bag" size={32} className={styles.emptyIcon} />
-            <h3 className={styles.emptyTitle}>Your cart is empty</h3>
-            <p className={styles.emptyText}>Have an account? Log in to check out faster.</p>
+          <div className="flex flex-1 flex-col items-center justify-center gap-[18px] p-8 text-center">
+            <Icon name="bag" size={32} className="text-text-faint" />
+            <h3 className="text-2xl">Your cart is empty</h3>
+            <p className="text-sm text-text-muted">Have an account? Log in to check out faster.</p>
             <Button onClick={close}>Continue Shopping</Button>
           </div>
         ) : (
           <>
-            <div className={styles.lines}>
+            <div className="flex-1 overflow-y-auto px-6 py-2">
               {lines.map((line) => (
-                <div key={line.product.handle} className={styles.line}>
-                  <div className={styles.thumb}>
+                <div key={line.product.handle} className="flex gap-4 border-b border-line py-[18px]">
+                  <div className="relative grid h-[88px] w-[72px] flex-shrink-0 place-items-center overflow-hidden rounded-xs border border-line bg-surface-sunken">
                     {line.product.img ? (
                       <RemoteImage src={line.product.img} alt="" fill />
                     ) : (
-                      <span className={styles.thumbMono}>{line.product.title.slice(0, 1)}</span>
+                      <span className="font-display italic text-xl text-ivory-300">
+                        {line.product.title.slice(0, 1)}
+                      </span>
                     )}
                   </div>
-                  <div className={styles.lineBody}>
-                    <div className={styles.lineTop}>
-                      <span className={styles.lineTitle}>{line.product.title}</span>
-                      <span className={styles.lineTotal}>
+                  <div className="flex flex-1 flex-col gap-1.5">
+                    <div className="flex justify-between gap-3">
+                      <span className="font-display text-lg text-text-display">{line.product.title}</span>
+                      <span className="font-sans text-sm">
                         {formatINR(line.product.price * line.qty)}
                       </span>
                     </div>
-                    <span className={styles.lineBrand}>{line.product.brand}</span>
-                    <div className={styles.lineControls}>
+                    <span className="font-sans text-2xs tracking-caps uppercase text-text-faint">
+                      {line.product.brand}
+                    </span>
+                    <div className="mt-1 flex items-center justify-between">
                       <QuantityStepper
                         value={line.qty}
                         onChange={(value) => setQty(line.product.handle, value)}
-                        className={styles.stepper}
+                        className="origin-left scale-[0.85]"
                       />
                       <button
                         type="button"
-                        className={styles.remove}
+                        className="border-b border-line bg-transparent px-0 py-1 font-sans text-2xs tracking-wide uppercase text-text-faint cursor-pointer"
                         onClick={() => remove(line.product.handle)}
                       >
                         Remove
@@ -85,12 +114,12 @@ export function CartDrawer() {
               ))}
             </div>
 
-            <div className={styles.summary}>
-              <div className={styles.summaryRow}>
-                <span className={styles.summaryLabel}>Subtotal</span>
-                <span className={styles.summaryTotal}>{formatINR(subtotal)}</span>
+            <div className="flex flex-col gap-3.5 border-t border-line bg-surface-page px-6 pb-6 pt-5">
+              <div className="flex items-baseline justify-between">
+                <span className="font-sans text-xs tracking-caps uppercase text-text-muted">Subtotal</span>
+                <span className="font-display text-2xl text-text-display">{formatINR(subtotal)}</span>
               </div>
-              <p className={styles.summaryNote}>
+              <p className="font-sans text-2xs text-text-faint">
                 Shipping, taxes and discount codes calculated at Shopify checkout. COD available.
               </p>
               <Button size="lg" fullWidth>

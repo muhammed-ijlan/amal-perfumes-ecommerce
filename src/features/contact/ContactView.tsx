@@ -8,7 +8,6 @@ import { Icon, type IconName } from "@/components/ui/Icon";
 import { Container } from "@/components/layout/Container";
 import { ROUTES } from "@/constants/routes";
 import { CATALOG } from "@/data/catalog";
-import styles from "./ContactView.module.css";
 
 const { store } = CATALOG;
 
@@ -31,28 +30,31 @@ export function ContactView() {
   const openWhatsApp = () => window.open(store.whatsappUrl, "_blank", "noopener,noreferrer");
 
   return (
-    <main className={styles.page}>
-      <section className={styles.hero}>
-        <Container className={styles.heroInner}>
-          <nav className={styles.breadcrumb}>
+    <main className="bg-surface-page">
+      <section className="bg-surface-inverse border-b border-line-on-dark">
+        <Container className="flex flex-col gap-2.5 py-12">
+          <nav className="flex gap-2 whitespace-nowrap font-sans text-2xs tracking-caps uppercase text-text-on-dark-muted">
             <Link href={ROUTES.home}>Home</Link>
             <span>/</span>
-            <span className={styles.crumbAccent}>Contact Us</span>
+            <span className="text-gold-300">Contact Us</span>
           </nav>
-          <h1 className={styles.title}>Contact Us</h1>
-          <p className={styles.lede}>
+          <h1 className="text-ivory-50 text-3xl">Contact Us</h1>
+          <p className="font-sans text-base text-text-on-dark-muted max-w-[52ch]">
             Questions about a fragrance, an order, or availability? Write to us — or chat with us
             directly on WhatsApp.
           </p>
         </Container>
       </section>
 
-      <Container as="section" className={styles.body}>
+      <Container
+        as="section"
+        className="grid grid-cols-[1.2fr_1fr] items-start gap-16 pt-16 pb-24 max-tablet:grid-cols-1 max-tablet:gap-8"
+      >
         {sent ? (
-          <div className={styles.sent}>
+          <div className="flex flex-col gap-3.5 py-12">
             <span className="eyebrow">Message Sent</span>
-            <h2 className={styles.sentTitle}>Thank you — we&apos;ll get back to you shortly.</h2>
-            <p className={styles.sentText}>
+            <h2 className="text-2xl">Thank you — we&apos;ll get back to you shortly.</h2>
+            <p className="max-w-[48ch] text-text-muted">
               For anything urgent, reach us on WhatsApp at {store.whatsapp}.
             </p>
             <div>
@@ -62,8 +64,8 @@ export function ContactView() {
             </div>
           </div>
         ) : (
-          <form className={styles.form} onSubmit={onSubmit}>
-            <div className={styles.formRow}>
+          <form className="flex flex-col gap-[26px]" onSubmit={onSubmit}>
+            <div className="grid grid-cols-2 gap-6 max-mobile:grid-cols-1">
               <Input label="Name" value={form.name} onChange={update("name")} placeholder="Your name" />
               <Input label="Phone" type="tel" value={form.phone} onChange={update("phone")} placeholder="+91" />
             </div>
@@ -83,7 +85,7 @@ export function ContactView() {
               onChange={update("comment")}
               placeholder="How can we help?"
             />
-            <div className={styles.formActions}>
+            <div className="flex flex-wrap gap-3.5">
               <Button type="submit" size="lg">
                 Send Message
               </Button>
@@ -100,27 +102,27 @@ export function ContactView() {
           </form>
         )}
 
-        <aside className={styles.info}>
+        <aside className="flex flex-col gap-6 rounded-sm border border-line bg-surface-card p-8 shadow-card">
           <span className="eyebrow">Visit Our Store</span>
           <InfoRow icon="truck" label="Address">
             {store.address}
           </InfoRow>
           <InfoRow icon="chat" label="Phone / WhatsApp">
-            <a href={store.whatsappUrl} target="_blank" rel="noreferrer" className={styles.infoLink}>
+            <a href={store.whatsappUrl} target="_blank" rel="noreferrer" className="border-b border-gold-500">
               {store.whatsapp}
             </a>
           </InfoRow>
           <InfoRow icon="user" label="Email">
-            <a href={`mailto:${store.email}`} className={styles.infoLink}>
+            <a href={`mailto:${store.email}`} className="border-b border-gold-500">
               {store.email}
             </a>
           </InfoRow>
           <InfoRow icon="heart" label="Instagram">
-            <a href={store.instagramUrl} target="_blank" rel="noreferrer" className={styles.infoLink}>
+            <a href={store.instagramUrl} target="_blank" rel="noreferrer" className="border-b border-gold-500">
               {store.instagram}
             </a>
           </InfoRow>
-          <p className={styles.infoNote}>
+          <p className="border-t border-line pt-[18px] font-sans text-sm text-text-muted">
             100% genuine and authentic fragrances · COD available · Pan-India delivery
           </p>
         </aside>
@@ -131,13 +133,13 @@ export function ContactView() {
 
 function InfoRow({ icon, label, children }: { icon: IconName; label: string; children: ReactNode }) {
   return (
-    <div className={styles.infoRow}>
-      <span className={styles.infoIcon}>
+    <div className="flex items-start gap-4">
+      <span className="pt-[3px] text-gold-600">
         <Icon name={icon} size={18} />
       </span>
-      <div className={styles.infoBody}>
-        <span className={styles.infoLabel}>{label}</span>
-        <span className={styles.infoValue}>{children}</span>
+      <div className="flex flex-col gap-[3px]">
+        <span className="font-sans text-2xs font-medium tracking-caps uppercase text-text-faint">{label}</span>
+        <span className="font-sans text-base text-text-body leading-normal">{children}</span>
       </div>
     </div>
   );
