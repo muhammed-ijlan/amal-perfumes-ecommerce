@@ -12,7 +12,6 @@ import { CATALOG } from "@/data/catalog";
 import { ROUTES } from "@/constants/routes";
 import { imagedFirst, productsByMatch } from "@/lib/selectors";
 import type { DiscoverItem, NoteFilter, Product } from "@/types/catalog";
-import styles from "./Discovery.module.css";
 
 const { families, moods, occasions, noteFilters } = CATALOG;
 
@@ -27,18 +26,25 @@ function DiscoverCard({ item, ratio = "3 / 4", labelSize = "var(--text-xl)" }: D
   return (
     <Link
       href={ROUTES.discover(item.key)}
-      className={styles.discoverCard}
+      className="group relative block aspect-[var(--ratio,3/4)] overflow-hidden rounded-sm border border-line bg-noir-900 transition-[border-color_280ms_var(--ease-luxe)] hover:border-gold-500"
       style={{ "--ratio": ratio, "--label-size": labelSize } as CSSProperties}
     >
       {item.img ? (
-        <RemoteImage src={item.img} alt={`${item.label} fragrances`} fill className={styles.discoverImg} />
+        <RemoteImage
+          src={item.img}
+          alt={`${item.label} fragrances`}
+          fill
+          className="opacity-80 transition-[transform_600ms_var(--ease-luxe)] group-hover:scale-105"
+        />
       ) : null}
-      <span className={styles.discoverScrim} />
-      <span className={styles.discoverLabelWrap}>
-        <span className={styles.discoverLabel}>{item.label}</span>
-        <span className={styles.discoverSub}>
+      <span className="absolute inset-0 bg-[linear-gradient(to_top,rgba(20,16,10,0.9),rgba(20,16,10,0.05)_55%)]" />
+      <span className="absolute bottom-4 left-[18px] right-[18px] flex flex-col gap-1">
+        <span className="font-display text-[length:var(--label-size,var(--text-xl))] font-medium text-ivory-50">
+          {item.label}
+        </span>
+        <span className="flex items-center gap-2 font-sans text-2xs uppercase tracking-caps text-gold-300">
           {item.sub}
-          <span className={styles.discoverArrow}>
+          <span className="inline-flex -translate-x-1.5 opacity-0 transition-[opacity_280ms_var(--ease-luxe),transform_280ms_var(--ease-luxe)] group-hover:translate-x-0 group-hover:opacity-100">
             <Icon name="arrowRight" size={13} />
           </span>
         </span>
@@ -50,16 +56,16 @@ function DiscoverCard({ item, ratio = "3 / 4", labelSize = "var(--text-xl)" }: D
 /** Horizontal scroll-snap rail of scent-family cards. */
 export function FamilyExplorer() {
   return (
-    <section className={styles.familySection}>
+    <section className="pt-24">
       <Container>
         <Reveal>
           <SectionHeader eyebrow="Find Your Signature" title="Explore the Fragrance Families" align="left" />
         </Reveal>
       </Container>
       <Reveal delay={120}>
-        <div className={`hscroll ${styles.familyRail}`}>
+        <div className="hscroll mx-auto flex max-w-[1320px] gap-4 overflow-x-auto pb-2 pl-[clamp(1rem,4vw,3rem)] pr-[clamp(1rem,4vw,3rem)] pt-8 [scroll-snap-type:x_mandatory]">
           {families.map((family) => (
-            <div key={family.key} className={styles.familyItem}>
+            <div key={family.key} className="w-[240px] shrink-0 [scroll-snap-align:start]">
               <DiscoverCard item={family} />
             </div>
           ))}
@@ -79,18 +85,25 @@ export function MoodOccasion() {
   ] as const;
 
   return (
-    <Container as="section" className={styles.moodSection}>
+    <Container as="section" className="pt-24">
       <Reveal>
-        <div className={styles.moodHead}>
+        <div className="flex flex-col items-center gap-[18px]">
           <SectionHeader eyebrow="A Scent for Every Self" title="How Do You Want to Feel?" />
-          <div className={styles.toggle} role="tablist" aria-label="Browse by mood or occasion">
+          <div
+            className="inline-flex rounded-pill border border-line-strong p-[3px]"
+            role="tablist"
+            aria-label="Browse by mood or occasion"
+          >
             {tabs.map(([key, label]) => (
               <button
                 key={key}
                 type="button"
                 role="tab"
                 aria-selected={tab === key}
-                className={[styles.toggleBtn, tab === key ? styles.toggleActive : null]
+                className={[
+                  "cursor-pointer rounded-pill border-0 bg-transparent px-[26px] py-[9px] font-sans text-xs font-medium uppercase tracking-caps text-text-muted transition-[background_160ms_var(--ease-luxe),color_160ms_var(--ease-luxe)]",
+                  tab === key ? "bg-noir-900 text-gold-200" : null,
+                ]
                   .filter(Boolean)
                   .join(" ")}
                 onClick={() => setTab(key)}
@@ -101,7 +114,7 @@ export function MoodOccasion() {
           </div>
         </div>
       </Reveal>
-      <div key={tab} className={styles.moodGrid}>
+      <div key={tab} className="mt-8 grid grid-cols-6 gap-4 max-tablet:grid-cols-3 max-mobile:grid-cols-2">
         {items.map((item, i) => (
           <Reveal key={item.key} delay={i * 60} distance={18}>
             <DiscoverCard item={item} ratio="3 / 4.2" labelSize="var(--text-lg)" />
@@ -121,20 +134,23 @@ export function NotesExplorer({ onAdd }: { onAdd: (product: Product) => void }) 
   );
 
   return (
-    <section className={styles.notesBand}>
-      <Container className={styles.notesInner}>
+    <section className="mt-24 bg-surface-inverse">
+      <Container className="py-24">
         <Reveal>
           <SectionHeader eyebrow="World of Fragrance" title="Know Your Notes" inverse />
         </Reveal>
-        <div className={styles.notesLayout}>
+        <div className="mt-12 grid grid-cols-[0.9fr_1.4fr] items-start gap-16 max-tablet:grid-cols-1 max-tablet:gap-8">
           <Reveal delay={100}>
             <div>
-              <div className={styles.notePills}>
+              <div className="flex flex-wrap gap-2.5">
                 {noteFilters.map((note) => (
                   <button
                     key={note.key}
                     type="button"
-                    className={[styles.notePill, active.key === note.key ? styles.notePillActive : null]
+                    className={[
+                      "cursor-pointer rounded-pill border border-line-on-dark bg-transparent px-[22px] py-3 font-display text-lg text-ivory-100 transition-[background_160ms_var(--ease-luxe),color_160ms_var(--ease-luxe),border-color_160ms_var(--ease-luxe)]",
+                      active.key === note.key ? "border-gold-500 bg-gold-500 text-noir-950" : null,
+                    ]
                       .filter(Boolean)
                       .join(" ")}
                     onClick={() => setActive(note)}
@@ -143,15 +159,23 @@ export function NotesExplorer({ onAdd }: { onAdd: (product: Product) => void }) 
                   </button>
                 ))}
               </div>
-              <p className={styles.noteBlurb}>{active.blurb}</p>
-              <Link href={ROUTES.discover(active.key)} className={styles.noteCta}>
+              <p className="mt-7 max-w-[34ch] font-display text-xl leading-[1.5] text-ivory-100">
+                {active.blurb}
+              </p>
+              <Link
+                href={ROUTES.discover(active.key)}
+                className="mt-[18px] inline-flex items-center gap-2 border-b border-gold-500 pb-[3px] font-sans text-xs font-medium uppercase tracking-caps text-gold-300"
+              >
                 All {active.label} Fragrances <Icon name="arrowRight" size={13} />
               </Link>
             </div>
           </Reveal>
-          <div className={styles.noteProducts}>
+          <div className="grid grid-cols-3 gap-4 max-mobile:grid-cols-2">
             {matches.map((product) => (
-              <div key={active.key + product.handle} className={styles.noteProductCard}>
+              <div
+                key={active.key + product.handle}
+                className="rounded-sm bg-surface-page p-3.5 max-mobile:[&:nth-child(3)]:hidden"
+              >
                 <ProductCard product={product} compact onAdd={onAdd} />
               </div>
             ))}
