@@ -23,7 +23,7 @@ const ICON_BTN =
 
 /**
  * Sticky noir header: announcement bar, logo, nav with a Brands mega-menu,
- * predictive search overlay, account and cart-count actions. Collapses to a
+ * predictive search overlay, account and cart  -count actions. Collapses to a
  * hamburger menu on mobile.
  */
 export function Header() {
@@ -56,7 +56,9 @@ export function Header() {
         className="border-b border-line-on-dark bg-[rgba(20,16,10,0.92)] backdrop-blur-md"
         onMouseLeave={() => setBrandsOpen(false)}
       >
-        <div className={`mx-auto flex h-[72px] max-w-[1320px] items-center gap-7 max-mobile:gap-2 ${GUTTER}`}>
+        <div
+          className={`mx-auto flex h-[72px] max-w-[1320px] items-center gap-7 max-mobile:gap-2 ${GUTTER}`}
+        >
           {isMobile ? (
             <button
               type="button"
@@ -72,7 +74,11 @@ export function Header() {
             </button>
           ) : null}
 
-          <Link href={ROUTES.home} className="mr-2 cursor-pointer max-mobile:mr-0" aria-label={store.name}>
+          <Link
+            href={ROUTES.home}
+            className="mr-2 cursor-pointer max-mobile:mr-0"
+            aria-label={store.name}
+          >
             <RemoteImage
               src={store.logo}
               alt={store.name}
@@ -86,7 +92,14 @@ export function Header() {
               <Link href={ROUTES.home} className={NAV_LINK}>
                 Home
               </Link>
-              <Link href={ROUTES.brands} className={NAV_LINK} onMouseEnter={() => setBrandsOpen(true)}>
+              <Link href={ROUTES.shop} className={NAV_LINK}>
+                Shop All
+              </Link>
+              <Link
+                href={ROUTES.brands}
+                className={NAV_LINK}
+                onMouseEnter={() => setBrandsOpen(true)}
+              >
                 Brands <Icon name="chevronDown" size={13} />
               </Link>
               <Link href={ROUTES.about} className={NAV_LINK}>
@@ -112,11 +125,21 @@ export function Header() {
               <Icon name="search" size={20} />
             </button>
             {!isMobile ? (
-              <button type="button" className={ICON_BTN} aria-label="Account" title="Account">
+              <button
+                type="button"
+                className={ICON_BTN}
+                aria-label="Account"
+                title="Account"
+              >
                 <Icon name="user" size={20} />
               </button>
             ) : null}
-            <button type="button" className={ICON_BTN} aria-label="Cart" onClick={openCart}>
+            <button
+              type="button"
+              className={ICON_BTN}
+              aria-label="Cart"
+              onClick={openCart}
+            >
               <Icon name="bag" size={20} />
               {count ? (
                 <span className="absolute right-0.5 top-1 grid h-4 min-w-4 place-items-center rounded-pill bg-gold-500 px-1 font-sans text-[10px] font-semibold text-noir-950">
@@ -128,9 +151,14 @@ export function Header() {
         </div>
 
         {menuOpen && isMobile ? (
-          <nav className={`flex flex-col border-t border-line-on-dark bg-noir-950 pb-[18px] pt-2.5 ${GUTTER}`}>
+          <nav
+            className={`flex flex-col border-t border-line-on-dark bg-noir-950 pb-[18px] pt-2.5 ${GUTTER}`}
+          >
             <Link href={ROUTES.home} className={NAV_LINK}>
               Home
+            </Link>
+            <Link href={ROUTES.shop} className={NAV_LINK}>
+              Shop All
             </Link>
             <Link href={ROUTES.about} className={NAV_LINK}>
               About
@@ -138,7 +166,9 @@ export function Header() {
             <Link href={ROUTES.contact} className={NAV_LINK}>
               Contact Us
             </Link>
-            <span className="mb-1 mt-3 font-sans text-2xs tracking-caps uppercase text-gold-300">Brands</span>
+            <span className="mb-1 mt-3 font-sans text-2xs tracking-caps uppercase text-gold-300">
+              Brands
+            </span>
             <Link href={ROUTES.brands} className={NAV_LINK}>
               All Brands
             </Link>
@@ -158,8 +188,13 @@ export function Header() {
 
         {brandsOpen && !isMobile ? (
           <div className="border-t border-line-on-dark bg-noir-950">
-            <div className={`mx-auto grid max-w-[1320px] grid-cols-5 gap-x-6 gap-y-2.5 pb-6 pt-5 ${GUTTER}`}>
-              <Link href={ROUTES.brands} className="py-1.5 font-sans text-2xs font-medium tracking-caps uppercase text-gold-300">
+            <div
+              className={`mx-auto grid max-w-[1320px] grid-cols-5 gap-x-6 gap-y-2.5 pb-6 pt-5 ${GUTTER}`}
+            >
+              <Link
+                href={ROUTES.brands}
+                className="py-1.5 font-sans text-2xs font-medium tracking-caps uppercase text-gold-300"
+              >
                 View All Brands →
               </Link>
               {brands.map((brand) => (
@@ -179,7 +214,11 @@ export function Header() {
           <div className="border-t border-line-on-dark bg-noir-950">
             <div className={`mx-auto max-w-[720px] pb-6 pt-5 ${GUTTER}`}>
               <div className="flex items-center gap-3 border-b border-line-on-dark">
-                <Icon name="search" size={18} className="text-text-on-dark-muted" />
+                <Icon
+                  name="search"
+                  size={18}
+                  className="text-text-on-dark-muted"
+                />
                 <input
                   autoFocus
                   value={query}
@@ -210,9 +249,13 @@ export function Header() {
                       className="flex items-center gap-3.5 border-b border-line-on-dark px-0.5 py-2.5 text-left cursor-pointer"
                     >
                       <span className="relative h-12 w-10 shrink-0 overflow-hidden rounded-xs bg-noir-800">
-                        {product.img ? <RemoteImage src={product.img} alt="" fill /> : null}
+                        {product.img ? (
+                          <RemoteImage src={product.img} alt="" fill />
+                        ) : null}
                       </span>
-                      <span className="font-display text-lg text-ivory-50">{product.title}</span>
+                      <span className="font-display text-lg text-ivory-50">
+                        {product.title}
+                      </span>
                       <span className="font-sans text-2xs tracking-caps uppercase text-text-on-dark-muted">
                         {product.brand}
                       </span>
