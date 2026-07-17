@@ -103,6 +103,18 @@
   /* Keyframe animations — Hero section (used via motion-safe:animate-*) */
   --animate-hero-zoom: heroZoom 7s var(--ease-luxe) both;
   --animate-scroll-cue: scrollCue 2.4s var(--ease-luxe) infinite;
+
+  /* Image-loading shimmer (RemoteImage) — warm ivory sweep, brand-consistent. */
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
 }
 
 @keyframes heroZoom {
