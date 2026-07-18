@@ -4,13 +4,16 @@ import { ROUTES } from "@/constants/routes";
 import { formatINR } from "@/lib/format";
 import type { Customer } from "@/lib/shopify/customer";
 import { LogoutButton } from "./LogoutButton";
+import { ProfileForm } from "./ProfileForm";
+import { AddressBook } from "./AddressBook";
 
 const dateFormat = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
 const label = (value: string | null) =>
   value ? value.replaceAll("_", " ").toLowerCase().replace(/^\w/, (c) => c.toUpperCase()) : "—";
 
-/** Account dashboard — live Shopify customer profile and order history. */
+/** Account dashboard — live Shopify customer profile, order history, editable
+ *  profile details and saved addresses. */
 export function AccountView({ customer }: { customer: Customer }) {
   const name = [customer.firstName, customer.lastName].filter(Boolean).join(" ") || customer.email;
 
@@ -31,7 +34,7 @@ export function AccountView({ customer }: { customer: Customer }) {
         </Container>
       </section>
 
-      <Container as="section" className="pt-16 pb-24">
+      <Container as="section" className="flex flex-col gap-16 pt-16 pb-24">
         <div className="flex flex-col gap-6">
           <div className="flex items-baseline justify-between gap-4">
             <h2 className="text-2xl">Order History</h2>
@@ -83,6 +86,16 @@ export function AccountView({ customer }: { customer: Customer }) {
               </table>
             </div>
           )}
+        </div>
+
+        <div className="flex flex-col gap-6 border-t border-line pt-16">
+          <h2 className="text-2xl">Profile Details</h2>
+          <ProfileForm customer={customer} />
+        </div>
+
+        <div className="flex flex-col gap-6 border-t border-line pt-16">
+          <h2 className="text-2xl">Saved Addresses</h2>
+          <AddressBook addresses={customer.addresses} defaultAddressId={customer.defaultAddressId} />
         </div>
       </Container>
     </main>
