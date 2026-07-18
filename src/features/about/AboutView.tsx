@@ -8,20 +8,10 @@ import { Reveal } from "@/components/motion/Reveal";
 import { WhyChoose } from "@/features/home/sections/Showcase";
 import { ImmersiveCTA } from "@/features/home/sections/Editorial";
 import { CATALOG } from "@/data/catalog";
+import { getLiveCatalog } from "@/lib/shopify/live-catalog";
 import { ROUTES } from "@/constants/routes";
 
-const { store, banners, brands, products } = CATALOG;
-
-const sentences = store.vision.split(". ");
-const visionLead = (sentences[0] ?? store.vision).replace(/\.?$/, ".");
-const visionBody = sentences.slice(1).join(". ");
-
-const STATS: ReadonlyArray<{ num: string; label: string }> = [
-  { num: String(brands.length), label: "Authorised Houses" },
-  { num: `${products.length}+`, label: "Fragrances Curated" },
-  { num: "100%", label: "Genuine & Authentic" },
-  { num: "Pan-India", label: "Delivery & COD" },
-];
+const { banners } = CATALOG;
 
 const VALUES: ReadonlyArray<{ icon: IconName; title: string; text: string }> = [
   {
@@ -47,7 +37,20 @@ const VALUES: ReadonlyArray<{ icon: IconName; title: string; text: string }> = [
 ];
 
 /** About / Our Story — composed from the design's vision, heritage and values. */
-export function AboutView() {
+export async function AboutView() {
+  const { store, brands, products } = await getLiveCatalog();
+
+  const sentences = store.vision.split(". ");
+  const visionLead = (sentences[0] ?? store.vision).replace(/\.?$/, ".");
+  const visionBody = sentences.slice(1).join(". ");
+
+  const stats: ReadonlyArray<{ num: string; label: string }> = [
+    { num: String(brands.length), label: "Authorised Houses" },
+    { num: `${products.length}+`, label: "Fragrances Curated" },
+    { num: "100%", label: "Genuine & Authentic" },
+    { num: "Pan-India", label: "Delivery & COD" },
+  ];
+
   return (
     <main className="bg-surface-page">
       {/* Hero */}
@@ -105,7 +108,7 @@ export function AboutView() {
       {/* Stats */}
       <section className="bg-surface-inverse">
         <Container className="py-16 grid grid-cols-4 gap-8 max-mobile:grid-cols-2 max-mobile:gap-6">
-          {STATS.map((stat, i) => (
+          {stats.map((stat, i) => (
             <Reveal key={stat.label} delay={i * 70}>
               <div className="flex flex-col items-center gap-2 text-center">
                 <span className="font-display text-4xl text-gold-300 leading-none max-mobile:text-3xl">
