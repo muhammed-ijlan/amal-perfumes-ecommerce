@@ -12,9 +12,9 @@ import { SITE_CONTENT } from "@/data/site-content";
 import { useCatalog } from "@/data/catalog-context";
 import { ROUTES } from "@/constants/routes";
 import { formatINR } from "@/lib/format";
-import { pickByHandles } from "@/lib/selectors";
+import { getProduct, pickByHandles } from "@/lib/selectors";
 
-const { layering, brandStories, banners } = SITE_CONTENT;
+const { layering, brandStories } = SITE_CONTENT;
 
 /** The Art of Layering — concierge knowledge with real catalogue pairings. */
 export function LayeringGuide() {
@@ -108,11 +108,17 @@ export function HouseStories() {
   );
 }
 
-/** Final immersive CTA — full-bleed banner with scrim, closing the page. */
+/** Final immersive CTA — full-bleed banner with scrim, closing the page.
+ *  Image is Khamrah's own live collection-banner metafield, not a static
+ *  site-wide banner. */
 export function ImmersiveCTA() {
+  const catalog = useCatalog();
+  const khamrah = getProduct(catalog, "lattafa-khamrah");
+  const img = khamrah?.bannerDesktop ?? khamrah?.img;
+
   return (
     <section className="relative mt-24 flex min-h-[380px] overflow-hidden bg-noir-950">
-      <RemoteImage src={banners.khamrah} alt="" fill className="opacity-50" />
+      {img ? <RemoteImage src={img} alt="" fill className="opacity-50" /> : null}
       <div className="absolute inset-0 bg-[linear-gradient(to_top,rgba(20,16,10,0.92),rgba(20,16,10,0.35))]" />
       <Reveal className="relative m-auto w-full">
         <div className="mx-auto flex max-w-[760px] flex-col items-center gap-5 px-[clamp(1rem,4vw,3rem)] py-24 text-center">

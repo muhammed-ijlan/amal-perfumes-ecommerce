@@ -23,32 +23,48 @@ interface Panel {
   href: string;
 }
 
-const PANELS: Panel[] = [
-  {
-    img: banners.oudLavender,
-    eyebrow: "Ahmed Al Maghribi",
-    title: "Oud Lavender",
-    line: "Calm and strength in balance — soothing lavender with deep, resinous oud.",
-    cta: "Shop the House",
-    href: ROUTES.collection("ahmed-al-maghribi"),
-  },
-  {
-    img: banners.asadBourbon,
-    eyebrow: "Lattafa",
-    title: "Asad Bourbon",
-    line: "Pink pepper and mirabelle plum over cacao, bourbon vanilla and amber.",
-    cta: "Shop Lattafa",
-    href: ROUTES.collection("lattafa-collection"),
-  },
-  {
-    img: banners.khamrah,
-    eyebrow: "Lattafa",
-    title: "Khamrah",
-    line: "Warm. Spicy. Indulgent.",
-    cta: "Discover Khamrah",
-    href: ROUTES.product("lattafa-khamrah"),
-  },
-];
+/** Each panel is a specific product's own promotional image (the store's
+ *  `custom.dynamic_collection_banner_desktop` metafield) — live, not a
+ *  site-wide static banner. Falls back to the product's card image, then
+ *  drops the panel entirely, if a product or its banner is unavailable. */
+const buildPanels = (catalog: Catalog): Panel[] => {
+  const specs: Array<{
+    handle: string;
+    eyebrow: string;
+    line: string;
+    cta: string;
+    href: string;
+  }> = [
+    {
+      handle: "ahmed-al-maghribi-oud-lavender",
+      eyebrow: "Ahmed Al Maghribi",
+      line: "Calm and strength in balance — soothing lavender with deep, resinous oud.",
+      cta: "Shop the House",
+      href: ROUTES.collection("ahmed-al-maghribi"),
+    },
+    {
+      handle: "lattafa-asad-bourbon",
+      eyebrow: "Lattafa",
+      line: "Pink pepper and mirabelle plum over cacao, bourbon vanilla and amber.",
+      cta: "Shop Lattafa",
+      href: ROUTES.collection("lattafa-collection"),
+    },
+    {
+      handle: "lattafa-khamrah",
+      eyebrow: "Lattafa",
+      line: "Warm. Spicy. Indulgent.",
+      cta: "Discover Khamrah",
+      href: ROUTES.product("lattafa-khamrah"),
+    },
+  ];
+
+  return specs.flatMap((spec) => {
+    const product = getProduct(catalog, spec.handle);
+    const img = product?.bannerDesktop ?? product?.img;
+    if (!product || !img) return [];
+    return [{ img, eyebrow: spec.eyebrow, title: product.title, line: spec.line, cta: spec.cta, href: spec.href }];
+  });
+};
 
 function Caption({ panel, visible }: { panel: Panel; visible: number }) {
   return (
@@ -76,12 +92,14 @@ export function ScrollStory() {
   const ref = useRef<HTMLElement>(null);
   const reduced = useReducedMotion();
   const progress = useScrollProgress(ref, reduced);
-  const n = PANELS.length;
+  const catalog = useCatalog();
+  const panels = useMemo(() => buildPanels(catalog), [catalog]);
+  const n = panels.length;
 
   if (reduced) {
     return (
       <section className="mt-24">
-        {PANELS.map((panel) => (
+        {panels.map((panel) => (
           <div key={panel.title} className="relative min-h-[70vh] overflow-hidden bg-noir-950">
             <RemoteImage src={panel.img} alt={panel.title} fill className="opacity-80" />
             <div className="absolute inset-0 bg-[linear-gradient(to_top,rgba(20,16,10,0.85),rgba(20,16,10,0.15)_55%,rgba(20,16,10,0.25))]" />
@@ -97,7 +115,7 @@ export function ScrollStory() {
   return (
     <section ref={ref} className="relative mt-24" style={{ height: `${n * 100}vh` }}>
       <div className="sticky top-0 h-screen overflow-hidden bg-noir-950">
-        {PANELS.map((panel, i) => {
+        {panels.map((panel, i) => {
           const t = i === 0 ? 1 : clamp01(seg - (i - 1));
           const covered = i < n - 1 ? clamp01(seg - i) : 0;
           return (
@@ -130,7 +148,7 @@ export function ScrollStory() {
         })}
 
         <div className="absolute right-[clamp(14px,2.5vw,36px)] top-1/2 z-50 flex -translate-y-1/2 flex-col gap-2.5">
-          {PANELS.map((panel, i) => (
+          {panels.map((panel, i) => (
             <span
               key={panel.title}
               className={[
