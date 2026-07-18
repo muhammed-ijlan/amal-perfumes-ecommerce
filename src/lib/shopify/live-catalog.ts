@@ -18,18 +18,16 @@ import type {
 /**
  * Live catalogue assembly.
  *
- * Commerce truth (products, prices, stock, imagery, brand collections) comes
- * from the Storefront API; editorial content (families, moods, notes, layering,
- * brand stories, FAQ, store info, homepage curation) stays in the static
- * CATALOG — Shopify has no equivalent of it. Static products also act as an
- * enrichment layer: a live product with the same handle inherits its notes,
- * profile, specs and tagline.
+ * Products, brands (every product collection in the store), stock, imagery,
+ * shop identity and policy links all come from the Storefront API — nothing
+ * static is merged into them, and a fetch failure returns an *empty* commerce
+ * catalogue rather than substituting stale/fake data.
  *
- * Brand note: this store's products carry the shop's own name in `vendor`; the
- * real fragrance house is the brand *collection* the product belongs to. New
- * brand collections created in Shopify must also be added to the static
- * `CATALOG.brands` list to appear on the Brands page (deliberate curation — it
- * keeps utility collections like "frontpage" from showing up as houses).
+ * The remaining static fields (store address/WhatsApp/Instagram, fragrance
+ * notes pyramid, specs table, "when to wear", moods/families/occasions,
+ * layering guide, brand stories, FAQ, homepage banners) have no Storefront
+ * API source at all — they're genuine editorial content, not mock data
+ * standing in for something Shopify could supply.
  */
 
 const PAGE_SIZE = 100;
@@ -72,28 +70,24 @@ async function fetchShop(): Promise<ShopifyShopInfoResponse["shop"]> {
   return data.shop;
 }
 
-function toProduct(
-  node: ShopifyProductNode,
-  brandByCollectionHandle: ReadonlyMap<string, Brand>,
-  staticByHandle: ReadonlyMap<string, Product>,
-): Product {
-  const staticProduct = staticByHandle.get(node.handle);
-
+function toProduct(node: ShopifyProductNode, brandByCollectionHandle: ReadonlyMap<string, Brand>): Product {
+  // Product's own house = the brand collection it belongs to. `vendor` is a
+  // live field too (just usually equal to the shop's own name for this
+  // store's data entry) and is the last-resort fallback if a product
+  // somehow isn't filed under any collection.
   const brand =
     node.collections.edges
       .map((edge) => brandByCollectionHandle.get(edge.node.handle))
-      .find((b): b is Brand => Boolean(b))?.name ??
-    staticProduct?.brand ??
-    node.vendor;
+      .find((b): b is Brand => Boolean(b))?.name ?? node.vendor;
 
   const price = Number(node.priceRange.minVariantPrice.amount);
   const compareAtRaw = node.compareAtPriceRange?.maxVariantPrice.amount;
   const compareAt = compareAtRaw && Number(compareAtRaw) > price ? Number(compareAtRaw) : null;
 
   const liveImages = node.images.edges.map((edge) => edge.node.url);
-  const img = node.featuredImage?.url ?? liveImages[0] ?? staticProduct?.img ?? null;
-  const imgAlt = liveImages.find((url) => url !== img) ?? staticProduct?.imgAlt;
-  const gallery = liveImages.length > 1 ? liveImages : staticProduct?.gallery;
+  const img = node.featuredImage?.url ?? liveImages[0] ?? null;
+  const imgAlt = liveImages.find((url) => url !== img);
+  const gallery = liveImages.length > 1 ? liveImages : undefined;
 
   return {
     handle: node.handle,
@@ -105,39 +99,29 @@ function toProduct(
     img,
     imgAlt,
     gallery,
-    // API-first content: the store's own description and tags win; the seed
-    // only fills gaps. Notes/specs/tagline stay app editorial — the Storefront
-    // API has no source for them (they'd need metafields).
-    tagline: staticProduct?.tagline,
-    tags: node.tags.length ? node.tags.slice(0, 4) : staticProduct?.tags,
-    profile: (node.description || undefined) ?? staticProduct?.profile,
-    specs: staticProduct?.specs,
-    notes: staticProduct?.notes,
-    whenToWear: staticProduct?.whenToWear,
+    tags: node.tags.slice(0, 4),
+    profile: node.description || undefined,
+    // No Storefront API source without product metafields — see module doc.
+    tagline: undefined,
+    specs: undefined,
+    notes: undefined,
+    whenToWear: undefined,
   };
 }
 
-/** Curated brand list + collection→brand lookup, shared by the full catalogue
- *  assembly and the lighter homepage-rail fetch below. Live collection imagery
- *  wins; the display name stays the static one (live collection titles are
- *  utilitarian — "Lattafa Collection" — and using them would split a house
- *  whenever a product misses its collection and falls back to the static
- *  brand string). */
+/** Every product collection in the store, treated as a brand — no static
+ *  handle list. Collection title is whitespace-normalised only (fixes real
+ *  data-entry typos like double spaces); never renamed or overridden. */
 async function getBrandLookup(): Promise<{
   brands: Brand[];
   brandByCollectionHandle: ReadonlyMap<string, Brand>;
 }> {
   const collectionNodes = await fetchCollections();
-  const liveCollectionsByHandle = new Map(collectionNodes.map((c) => [c.handle, c]));
-
-  const brands: Brand[] = CATALOG.brands.map((staticBrand) => {
-    const live = liveCollectionsByHandle.get(staticBrand.handle);
-    return {
-      handle: staticBrand.handle,
-      name: staticBrand.name,
-      logo: live?.image?.url ?? staticBrand.logo,
-    };
-  });
+  const brands: Brand[] = collectionNodes.map((c) => ({
+    handle: c.handle,
+    name: c.title.replace(/\s+/g, " ").trim(),
+    logo: c.image?.url ?? "",
+  }));
   return { brands, brandByCollectionHandle: new Map(brands.map((b) => [b.handle, b])) };
 }
 
@@ -148,8 +132,7 @@ async function assembleLiveCatalog(): Promise<Catalog> {
     fetchShop(),
   ]);
 
-  // Store identity and policy links from the API; static seed fills anything
-  // the merchant hasn't configured (brand logo, individual policies) plus the
+  // Store identity and policy links from the API; static seed fills only the
   // fields the API has no source for (address, WhatsApp, Instagram, ...).
   const livePolicyUrl: Record<string, string | undefined> = {
     "Privacy Policy": shop.privacyPolicy?.url,
@@ -167,19 +150,9 @@ async function assembleLiveCatalog(): Promise<Catalog> {
     }),
   };
 
-  const staticByHandle = new Map(CATALOG.products.map((p) => [p.handle, p]));
-  const products = productNodes.map((node) =>
-    toProduct(node, brandByCollectionHandle, staticByHandle),
-  );
-
-  // Preserve the curated static ordering ("Featured" sort) for known handles;
-  // products new to the store append after, in the API's alphabetical order.
-  const staticOrder = new Map(CATALOG.products.map((p, i) => [p.handle, i]));
-  products.sort(
-    (a, b) =>
-      (staticOrder.get(a.handle) ?? Number.MAX_SAFE_INTEGER) -
-      (staticOrder.get(b.handle) ?? Number.MAX_SAFE_INTEGER),
-  );
+  const products = productNodes
+    .map((node) => toProduct(node, brandByCollectionHandle))
+    .sort((a, b) => a.title.localeCompare(b.title));
 
   return { ...CATALOG, store, brands, products };
 }
@@ -189,18 +162,24 @@ const cachedAssemble = unstable_cache(assembleLiveCatalog, ["shopify-live-catalo
   tags: ["shopify-catalog"],
 });
 
+/** Editorial-only catalogue — every commerce field empty. Used only if the
+ *  Storefront API is genuinely unreachable, so the site still renders (nav,
+ *  footer, FAQ, editorial sections) without ever showing fabricated
+ *  products/brands. */
+const EMPTY_COMMERCE_CATALOG: Catalog = { ...CATALOG, products: [], brands: [] };
+
 /**
- * The app's catalogue, with live Shopify commerce data. Cached for
- * REVALIDATE_SECONDS across requests and deduped within a request; falls back
- * to the static seed catalogue if the Storefront API is unreachable, so the
- * site always renders.
+ * The app's catalogue — products, brands, shop identity and policies are 100%
+ * live Storefront API data, cached for REVALIDATE_SECONDS and deduped within
+ * a request. On failure, returns the editorial-only catalogue rather than the
+ * static seed's products/brands.
  */
 export const getLiveCatalog = cache(async (): Promise<Catalog> => {
   try {
     return await cachedAssemble();
   } catch (error) {
-    console.error("[shopify] live catalog unavailable, serving static fallback:", error);
-    return CATALOG;
+    console.error("[shopify] Storefront API unreachable — serving editorial-only catalogue:", error);
+    return EMPTY_COMMERCE_CATALOG;
   }
 });
 
@@ -219,8 +198,7 @@ async function fetchRail({ sortKey, reverse, first }: HomeRailSpec): Promise<Pro
   ]);
   if (!data) throw new Error(`Storefront products-by-sort query failed: ${JSON.stringify(errors)}`);
 
-  const staticByHandle = new Map(CATALOG.products.map((p) => [p.handle, p]));
-  return data.products.edges.map((edge) => toProduct(edge.node, brandByCollectionHandle, staticByHandle));
+  return data.products.edges.map((edge) => toProduct(edge.node, brandByCollectionHandle));
 }
 
 const cachedRail = unstable_cache(fetchRail, ["shopify-home-rail"], {
@@ -229,22 +207,16 @@ const cachedRail = unstable_cache(fetchRail, ["shopify-home-rail"], {
 });
 
 /**
- * Homepage rail picks driven by real, live Shopify sort signals instead of a
- * curated handle list — "Best Sellers" is Shopify's actual sales-ranked sort,
- * "Trending" is newest-added, "Exclusive" is highest-priced. Falls back to
- * the equivalent static curation (see src/data/catalog.ts `sections`) if the
- * Storefront API is unreachable.
+ * Homepage rail picks driven by real, live Shopify sort signals — "Best
+ * Sellers" is Shopify's actual sales-ranked sort, "Trending" is newest-added,
+ * "Exclusive" is highest-priced. Returns an empty list (rail renders nothing)
+ * if the Storefront API is unreachable, rather than substituting static picks.
  */
-export const getHomeRail = cache(async (spec: HomeRailSpec, fallbackHandles: readonly string[]) => {
+export const getHomeRail = cache(async (spec: HomeRailSpec): Promise<Product[]> => {
   try {
     return await cachedRail(spec);
   } catch (error) {
-    console.error("[shopify] home rail unavailable, serving static fallback:", error);
-    const staticByHandle: ReadonlyMap<string, Product> = new Map(
-      CATALOG.products.map((p) => [p.handle, p]),
-    );
-    return fallbackHandles
-      .map((handle) => staticByHandle.get(handle))
-      .filter((p): p is Product => p !== undefined);
+    console.error("[shopify] home rail unavailable:", error);
+    return [];
   }
 });
