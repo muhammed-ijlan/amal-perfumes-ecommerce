@@ -1,14 +1,16 @@
 import "server-only";
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
-import { CATALOG } from "@/data/catalog";
+import { SITE_CONTENT } from "@/data/site-content";
 import type { Brand, Catalog, Product } from "@/types/catalog";
 import { shopifyClient } from "./client";
 import { COLLECTIONS_QUERY, PRODUCTS_BY_SORT_QUERY, PRODUCTS_QUERY, SHOP_INFO_QUERY } from "./queries";
+import { parseFragranceNotes, parseFragranceProfile, parseWhenToWear } from "./metafield-parsers";
 import type {
   ProductSortKey,
   ShopifyCollectionNode,
   ShopifyCollectionsResponse,
+  ShopifyMetafield,
   ShopifyProductNode,
   ShopifyProductsBySortResponse,
   ShopifyProductsResponse,
@@ -19,15 +21,17 @@ import type {
  * Live catalogue assembly.
  *
  * Products, brands (every product collection in the store), stock, imagery,
- * shop identity and policy links all come from the Storefront API — nothing
- * static is merged into them, and a fetch failure returns an *empty* commerce
- * catalogue rather than substituting stale/fake data.
+ * fragrance notes/profile/tagline/wear-guidance (via this store's own
+ * `custom.*` product metafields), shop identity and policy links all come
+ * from the Storefront API — nothing static is merged into them, and a fetch
+ * failure returns an *empty* commerce catalogue rather than substituting
+ * stale/fake data.
  *
- * The remaining static fields (store address/WhatsApp/Instagram, fragrance
- * notes pyramid, specs table, "when to wear", moods/families/occasions,
- * layering guide, brand stories, FAQ, homepage banners) have no Storefront
- * API source at all — they're genuine editorial content, not mock data
- * standing in for something Shopify could supply.
+ * The remaining static fields (store address/WhatsApp/Instagram,
+ * moods/families/occasions, layering guide, brand stories, FAQ, homepage
+ * banners) have no Storefront API source at all — no metafield covers them
+ * either — they're genuine editorial content, not mock data standing in for
+ * something Shopify could supply.
  */
 
 const PAGE_SIZE = 100;
@@ -89,6 +93,12 @@ function toProduct(node: ShopifyProductNode, brandByCollectionHandle: ReadonlyMa
   const imgAlt = liveImages.find((url) => url !== img);
   const gallery = liveImages.length > 1 ? liveImages : undefined;
 
+  const mf = new Map(
+    node.metafields.filter((m): m is ShopifyMetafield => m !== null).map((m) => [m.key, m]),
+  );
+  const text = (key: string) => mf.get(key)?.value;
+  const image = (key: string) => mf.get(key)?.reference?.image.url;
+
   return {
     handle: node.handle,
     title: node.title,
@@ -100,12 +110,16 @@ function toProduct(node: ShopifyProductNode, brandByCollectionHandle: ReadonlyMa
     imgAlt,
     gallery,
     tags: node.tags.slice(0, 4),
-    profile: node.description || undefined,
-    // No Storefront API source without product metafields — see module doc.
-    tagline: undefined,
-    specs: undefined,
-    notes: undefined,
-    whenToWear: undefined,
+    // "Short Description" is this store's curated 1–2 sentence pitch — a
+    // better fit than the full `description` field for the PDP's fragrance
+    // profile paragraph. Falls back to the full description, then nothing.
+    profile: text("short_description") || node.description || undefined,
+    tagline: text("emotional_hook"),
+    specs: parseFragranceProfile(text("fragrance_profile")),
+    notes: parseFragranceNotes(text("fragrance_notes")),
+    whenToWear: parseWhenToWear(text("when_to_wear")),
+    bannerDesktop: image("dynamic_collection_banner_desktop"),
+    bannerMobile: image("dynamic_collection_banner_mobile"),
   };
 }
 
@@ -132,8 +146,8 @@ async function assembleLiveCatalog(): Promise<Catalog> {
     fetchShop(),
   ]);
 
-  // Store identity and policy links from the API; static seed fills only the
-  // fields the API has no source for (address, WhatsApp, Instagram, ...).
+  // Store identity and policy links from the API; static content fills only
+  // the fields the API has no source for (address, WhatsApp, Instagram, ...).
   const livePolicyUrl: Record<string, string | undefined> = {
     "Privacy Policy": shop.privacyPolicy?.url,
     "Terms & Conditions": shop.termsOfService?.url,
@@ -141,10 +155,10 @@ async function assembleLiveCatalog(): Promise<Catalog> {
     "Shipping Policy": shop.shippingPolicy?.url,
   };
   const store: Catalog["store"] = {
-    ...CATALOG.store,
-    name: shop.name || CATALOG.store.name,
-    logo: shop.brand?.logo?.image?.url ?? CATALOG.store.logo,
-    policies: CATALOG.store.policies.map((policy) => {
+    ...SITE_CONTENT.store,
+    name: shop.name || SITE_CONTENT.store.name,
+    logo: shop.brand?.logo?.image?.url ?? SITE_CONTENT.store.logo,
+    policies: SITE_CONTENT.store.policies.map((policy) => {
       const url = livePolicyUrl[policy.label];
       return url ? { ...policy, url } : policy;
     }),
@@ -154,7 +168,7 @@ async function assembleLiveCatalog(): Promise<Catalog> {
     .map((node) => toProduct(node, brandByCollectionHandle))
     .sort((a, b) => a.title.localeCompare(b.title));
 
-  return { ...CATALOG, store, brands, products };
+  return { ...SITE_CONTENT, store, brands, products };
 }
 
 const cachedAssemble = unstable_cache(assembleLiveCatalog, ["shopify-live-catalog"], {
@@ -166,7 +180,7 @@ const cachedAssemble = unstable_cache(assembleLiveCatalog, ["shopify-live-catalo
  *  Storefront API is genuinely unreachable, so the site still renders (nav,
  *  footer, FAQ, editorial sections) without ever showing fabricated
  *  products/brands. */
-const EMPTY_COMMERCE_CATALOG: Catalog = { ...CATALOG, products: [], brands: [] };
+const EMPTY_COMMERCE_CATALOG: Catalog = { ...SITE_CONTENT, products: [], brands: [] };
 
 /**
  * The app's catalogue — products, brands, shop identity and policies are 100%
@@ -205,7 +219,6 @@ const cachedRail = unstable_cache(fetchRail, ["shopify-home-rail"], {
   revalidate: REVALIDATE_SECONDS,
   tags: ["shopify-catalog"],
 });
-
 /**
  * Homepage rail picks driven by real, live Shopify sort signals — "Best
  * Sellers" is Shopify's actual sales-ranked sort, "Trending" is newest-added,

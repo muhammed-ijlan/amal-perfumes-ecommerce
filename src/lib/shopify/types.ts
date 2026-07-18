@@ -15,6 +15,14 @@ export interface ShopifyCollectionRef {
   title: string;
 }
 
+/** A queried `custom.*` metafield — `value` for text fields, `reference` for
+ *  the file-reference (banner image) ones. `key` matches what was requested. */
+export interface ShopifyMetafield {
+  key: string;
+  value: string;
+  reference: { image: ShopifyImage } | null;
+}
+
 export interface ShopifyProductNode {
   id: string;
   handle: string;
@@ -28,6 +36,8 @@ export interface ShopifyProductNode {
   collections: { edges: { node: ShopifyCollectionRef }[] };
   priceRange: { minVariantPrice: ShopifyMoney };
   compareAtPriceRange?: { maxVariantPrice: ShopifyMoney };
+  /** Requested `custom.*` metafields; entries with no value on this product are omitted. */
+  metafields: (ShopifyMetafield | null)[];
 }
 
 export interface ShopifyProductsResponse {

@@ -8,13 +8,13 @@ import { ProductCard } from "@/components/commerce/ProductCard";
 import { Icon } from "@/components/ui/Icon";
 import { RemoteImage } from "@/components/media/RemoteImage";
 import { Reveal } from "@/components/motion/Reveal";
-import { CATALOG } from "@/data/catalog";
+import { SITE_CONTENT } from "@/data/site-content";
 import { useCatalog } from "@/data/catalog-context";
 import { ROUTES } from "@/constants/routes";
 import { imagedFirst, productsByMatch } from "@/lib/selectors";
 import type { DiscoverItem, NoteFilter, Product } from "@/types/catalog";
 
-const { families, moods, occasions, noteFilters } = CATALOG;
+const { families, moods, occasions, noteFilters } = SITE_CONTENT;
 
 interface DiscoverCardProps {
   item: DiscoverItem;

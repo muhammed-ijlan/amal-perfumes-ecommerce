@@ -6,14 +6,14 @@ import { Icon } from "@/components/ui/Icon";
 import { Container } from "@/components/layout/Container";
 import { RemoteImage } from "@/components/media/RemoteImage";
 import { Reveal } from "@/components/motion/Reveal";
-import { CATALOG } from "@/data/catalog";
+import { SITE_CONTENT } from "@/data/site-content";
 import { useCatalog } from "@/data/catalog-context";
 import { ROUTES } from "@/constants/routes";
 import { formatINR } from "@/lib/format";
 import { imagedFirst, productsByBrand } from "@/lib/selectors";
 import type { Brand, Catalog, Product } from "@/types/catalog";
 
-const storyByHandle = new Map(CATALOG.brandStories.map((story) => [story.handle, story]));
+const storyByHandle = new Map(SITE_CONTENT.brandStories.map((story) => [story.handle, story]));
 
 interface House extends Brand {
   count: number;

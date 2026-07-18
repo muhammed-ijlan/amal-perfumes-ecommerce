@@ -1,7 +1,7 @@
 "use client";
 
 import { useCart } from "@/features/cart/CartProvider";
-import { CATALOG } from "@/data/catalog";
+import { SITE_CONTENT } from "@/data/site-content";
 import { ROUTES } from "@/constants/routes";
 import { Hero } from "./sections/Hero";
 import {
@@ -19,7 +19,7 @@ import { HouseStories, ImmersiveCTA, LayeringGuide } from "./sections/Editorial"
 import { OudChapters, ScrollStory } from "./sections/ScrollStory";
 import type { Product } from "@/types/catalog";
 
-const { banners } = CATALOG;
+const { banners } = SITE_CONTENT;
 
 export interface HomeViewProps {
   /** Live Shopify BEST_SELLING sort. */

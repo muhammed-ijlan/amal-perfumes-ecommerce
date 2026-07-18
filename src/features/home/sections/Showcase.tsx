@@ -11,13 +11,13 @@ import { Icon } from "@/components/ui/Icon";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { RemoteImage } from "@/components/media/RemoteImage";
 import { Reveal } from "@/components/motion/Reveal";
-import { CATALOG } from "@/data/catalog";
+import { SITE_CONTENT } from "@/data/site-content";
 import { useCatalog } from "@/data/catalog-context";
 import { ROUTES } from "@/constants/routes";
 import { TRUST_STRIP, WHY_CHOOSE_ICONS } from "@/constants/ui";
 import type { Product } from "@/types/catalog";
 
-const { store, videos, banners, faq } = CATALOG;
+const { store, videos, banners, faq } = SITE_CONTENT;
 
 /** "Premium Fragrance Houses" — partner logo grid on noir. */
 export function BrandHouses() {

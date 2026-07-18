@@ -3,7 +3,7 @@
 import { useMemo, useRef } from "react";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { RemoteImage } from "@/components/media/RemoteImage";
-import { CATALOG } from "@/data/catalog";
+import { SITE_CONTENT } from "@/data/site-content";
 import { useCatalog } from "@/data/catalog-context";
 import { ROUTES } from "@/constants/routes";
 import { getProduct } from "@/lib/selectors";
@@ -11,7 +11,7 @@ import { useReducedMotion } from "@/lib/hooks/useReducedMotion";
 import { useScrollProgress } from "@/lib/hooks/useScrollProgress";
 import type { Catalog } from "@/types/catalog";
 
-const { banners } = CATALOG;
+const { banners } = SITE_CONTENT;
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
 interface Panel {

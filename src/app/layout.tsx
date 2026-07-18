@@ -3,7 +3,6 @@ import { Cormorant_Garamond, Jost } from "next/font/google";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { CartDrawer } from "@/features/cart/CartDrawer";
-import { CATALOG } from "@/data/catalog";
 import { CatalogProvider } from "@/data/catalog-context";
 import { getLiveCatalog } from "@/lib/shopify/live-catalog";
 import { SITE } from "@/config/site";
@@ -32,7 +31,7 @@ const sans = Jost({
 });
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { store } = await getLiveCatalog();
+  const { store, banners } = await getLiveCatalog();
   return {
     metadataBase: new URL(SITE.url),
     title: {
@@ -56,7 +55,7 @@ export async function generateMetadata(): Promise<Metadata> {
       description: "The essence of luxury, from the finest houses.",
       siteName: store.name,
       type: "website",
-      images: [{ url: CATALOG.banners.heroDesktop }],
+      images: [{ url: banners.heroDesktop }],
     },
   };
 }

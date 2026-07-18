@@ -5,13 +5,13 @@ import { ButtonLink } from "@/components/ui/ButtonLink";
 import { RemoteImage } from "@/components/media/RemoteImage";
 import { Reveal } from "@/components/motion/Reveal";
 import { Container } from "@/components/layout/Container";
-import { CATALOG } from "@/data/catalog";
+import { SITE_CONTENT } from "@/data/site-content";
 import { useCatalog } from "@/data/catalog-context";
 import { ROUTES } from "@/constants/routes";
 import { formatINR } from "@/lib/format";
 import { getProduct } from "@/lib/selectors";
 
-const { banners } = CATALOG;
+const { banners } = SITE_CONTENT;
 
 /** Cinematic full-bleed hero — slow zoom, gold rule, featured-product chip, scroll cue. */
 export function Hero() {

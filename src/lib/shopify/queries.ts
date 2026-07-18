@@ -32,6 +32,32 @@ export const SHOP_INFO_QUERY = `#graphql
   }
 `;
 
+/** Custom product metafields (namespace "custom") this store already
+ *  populates for most products — the merchant's own editorial content
+ *  (fragrance notes, profile spec lines, tagline, wear guidance, and a
+ *  per-product collection banner image), not app-side static data. */
+const PRODUCT_METAFIELDS_QUERY_FIELD = `#graphql
+  metafields(identifiers: [
+    { namespace: "custom", key: "emotional_hook" }
+    { namespace: "custom", key: "when_to_wear" }
+    { namespace: "custom", key: "fragrance_notes" }
+    { namespace: "custom", key: "fragrance_profile" }
+    { namespace: "custom", key: "short_description" }
+    { namespace: "custom", key: "dynamic_collection_banner_desktop" }
+    { namespace: "custom", key: "dynamic_collection_banner_mobile" }
+  ]) {
+    key
+    value
+    reference {
+      ... on MediaImage {
+        image {
+          url
+        }
+      }
+    }
+  }
+`;
+
 /** Shared field set — `collections` is queried per product so the fragrance
  *  house (brand) can be derived; this store files products under brand
  *  collections while `vendor` is just the shop's own name. */
@@ -75,6 +101,7 @@ const PRODUCT_FIELDS = `#graphql
       currencyCode
     }
   }
+  ${PRODUCT_METAFIELDS_QUERY_FIELD}
 `;
 
 /** Full paginated product listing (catalogue assembly). */

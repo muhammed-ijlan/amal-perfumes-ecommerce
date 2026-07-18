@@ -7,9 +7,9 @@ import { Input } from "@/components/ui/Input";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { Container } from "@/components/layout/Container";
 import { ROUTES } from "@/constants/routes";
-import { CATALOG } from "@/data/catalog";
+import { SITE_CONTENT } from "@/data/site-content";
 
-const { store } = CATALOG;
+const { store } = SITE_CONTENT;
 
 type ContactForm = { name: string; email: string; phone: string; comment: string };
 const EMPTY: ContactForm = { name: "", email: "", phone: "", comment: "" };

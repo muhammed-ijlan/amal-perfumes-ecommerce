@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ALL_BRAND_HANDLES, getBrandByHandle, productsByBrand } from "@/lib/selectors";
+import { getBrandByHandle, productsByBrand } from "@/lib/selectors";
 import { getLiveCatalog } from "@/lib/shopify/live-catalog";
 import { CollectionView } from "@/features/collection/CollectionView";
 
@@ -8,9 +8,10 @@ interface PageProps {
   params: Promise<{ handle: string }>;
 }
 
-/** Seed handles pre-render at build; brand collections added later render on demand. */
-export function generateStaticParams() {
-  return ALL_BRAND_HANDLES.map((handle) => ({ handle }));
+/** Every live brand collection handle pre-renders at build time. */
+export async function generateStaticParams() {
+  const { brands } = await getLiveCatalog();
+  return brands.map((brand) => ({ handle: brand.handle }));
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {

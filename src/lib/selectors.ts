@@ -4,7 +4,7 @@
  * client components (via `useCatalog()`). Pages/components never reach into
  * the raw data shape directly.
  */
-import { CATALOG } from "@/data/catalog";
+import { SITE_CONTENT } from "@/data/site-content";
 import type { Brand, Catalog, DiscoverItem, Product } from "@/types/catalog";
 
 export function getProduct(catalog: Catalog, handle: string): Product | undefined {
@@ -22,13 +22,6 @@ export function pickByHandles(catalog: Catalog, handles: readonly string[]): Pro
 export function imagedFirst<T extends { img?: string | null }>(list: readonly T[]): T[] {
   return [...list].sort((a, b) => (b.img ? 1 : 0) - (a.img ? 1 : 0));
 }
-
-/**
- * Seed handles used to pre-render routes at build time. Live products/brands
- * beyond these still resolve at request time (dynamicParams + ISR).
- */
-export const ALL_PRODUCT_HANDLES: readonly string[] = CATALOG.products.map((p) => p.handle);
-export const ALL_BRAND_HANDLES: readonly string[] = CATALOG.brands.map((b) => b.handle);
 
 export function getBrandByHandle(catalog: Catalog, handle: string): Brand | undefined {
   return catalog.brands.find((b) => b.handle === handle);
@@ -66,12 +59,14 @@ export function getDiscoverItem(catalog: Catalog, key: string): DiscoverItem | u
   return undefined;
 }
 
-/** Every discovery key — used to pre-render the /discover routes (static editorial). */
+/** Every discovery key — used to pre-render the /discover routes. Editorial
+ *  content (families/moods/occasions/notes), so this is genuinely static —
+ *  not a stand-in for something Shopify could supply. */
 export const ALL_DISCOVER_KEYS: readonly string[] = [
-  ...CATALOG.families,
-  ...CATALOG.moods,
-  ...CATALOG.occasions,
-  ...CATALOG.noteFilters,
+  ...SITE_CONTENT.families,
+  ...SITE_CONTENT.moods,
+  ...SITE_CONTENT.occasions,
+  ...SITE_CONTENT.noteFilters,
 ].map((item) => item.key);
 
 /**

@@ -7,11 +7,11 @@ import { RemoteImage } from "@/components/media/RemoteImage";
 import { Reveal } from "@/components/motion/Reveal";
 import { WhyChoose } from "@/features/home/sections/Showcase";
 import { ImmersiveCTA } from "@/features/home/sections/Editorial";
-import { CATALOG } from "@/data/catalog";
+import { SITE_CONTENT } from "@/data/site-content";
 import { getLiveCatalog } from "@/lib/shopify/live-catalog";
 import { ROUTES } from "@/constants/routes";
 
-const { banners } = CATALOG;
+const { banners } = SITE_CONTENT;
 
 const VALUES: ReadonlyArray<{ icon: IconName; title: string; text: string }> = [
   {

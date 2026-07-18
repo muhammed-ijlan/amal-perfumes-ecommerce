@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ALL_PRODUCT_HANDLES, getProduct } from "@/lib/selectors";
+import { getProduct } from "@/lib/selectors";
 import { getLiveCatalog } from "@/lib/shopify/live-catalog";
 import { formatINR } from "@/lib/format";
 import { ProductView } from "@/features/product/ProductView";
@@ -9,9 +9,10 @@ interface PageProps {
   params: Promise<{ handle: string }>;
 }
 
-/** Seed handles pre-render at build; products added in Shopify later render on demand. */
-export function generateStaticParams() {
-  return ALL_PRODUCT_HANDLES.map((handle) => ({ handle }));
+/** Every live product handle pre-renders at build time. */
+export async function generateStaticParams() {
+  const { products } = await getLiveCatalog();
+  return products.map((product) => ({ handle: product.handle }));
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {

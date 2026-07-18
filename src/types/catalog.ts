@@ -1,9 +1,10 @@
 /**
  * Domain types for the Amal Perfumes catalogue.
  *
- * These mirror the real Shopify store content captured in the design handoff
- * (`src/data/catalog.ts`). The `Catalog` type is the single source of truth the
- * data module is validated against (`... satisfies Catalog`).
+ * `products` and `brands` are always live Shopify Storefront API data,
+ * assembled in `src/lib/shopify/live-catalog.ts`. Every other field is
+ * editorial content with no Storefront API equivalent, defined in
+ * `src/data/site-content.ts`.
  */
 
 /** A Top / Heart / Base fragrance pyramid. Any tier may be absent. */
@@ -38,6 +39,10 @@ export interface Product {
   notes?: FragranceNotes;
   /** Either a single sentence or a list of occasions. */
   whenToWear?: string | string[];
+  /** This product's own collection-banner imagery (`custom.dynamic_collection_banner_*`
+   *  metafields) — not yet surfaced in any view; available for a future collection-hero use. */
+  bannerDesktop?: string;
+  bannerMobile?: string;
 }
 
 /** A fragrance house / partner brand. */
@@ -128,19 +133,23 @@ export interface StoreInfo {
   policies: PolicyLink[];
 }
 
-/** Homepage curation — product handles in display order, per the live site. */
-export interface HomeSections {
-  bestSellers: string[];
-  trending: string[];
-  exclusive: string[];
+/** Marketing/banner imagery — every key genuinely used across the site. */
+export interface Banners {
+  heroDesktop: string;
+  heroMobile: string;
+  ahmedAlMaghribi: string;
+  rasasiLattafa: string;
+  oudLavender: string;
+  asadBourbon: string;
+  khamrah: string;
+  vision: string;
 }
 
-/** The complete catalogue object exported from `src/data/catalog.ts`. */
+/** The app's assembled catalogue: live commerce data + editorial content. */
 export interface Catalog {
   store: StoreInfo;
-  banners: Record<string, string>;
+  banners: Banners;
   videos: Video[];
-  sections: HomeSections;
   families: DiscoverItem[];
   moods: DiscoverItem[];
   occasions: DiscoverItem[];

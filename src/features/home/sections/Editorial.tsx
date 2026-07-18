@@ -8,13 +8,13 @@ import { Icon } from "@/components/ui/Icon";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { RemoteImage } from "@/components/media/RemoteImage";
 import { Reveal } from "@/components/motion/Reveal";
-import { CATALOG } from "@/data/catalog";
+import { SITE_CONTENT } from "@/data/site-content";
 import { useCatalog } from "@/data/catalog-context";
 import { ROUTES } from "@/constants/routes";
 import { formatINR } from "@/lib/format";
 import { pickByHandles } from "@/lib/selectors";
 
-const { layering, brandStories, banners } = CATALOG;
+const { layering, brandStories, banners } = SITE_CONTENT;
 
 /** The Art of Layering — concierge knowledge with real catalogue pairings. */
 export function LayeringGuide() {
