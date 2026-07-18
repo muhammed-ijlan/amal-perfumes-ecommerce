@@ -4,11 +4,13 @@ import { unstable_cache } from "next/cache";
 import { CATALOG } from "@/data/catalog";
 import type { Brand, Catalog, Product } from "@/types/catalog";
 import { shopifyClient } from "./client";
-import { COLLECTIONS_QUERY, PRODUCTS_QUERY, SHOP_INFO_QUERY } from "./queries";
+import { COLLECTIONS_QUERY, PRODUCTS_BY_SORT_QUERY, PRODUCTS_QUERY, SHOP_INFO_QUERY } from "./queries";
 import type {
+  ProductSortKey,
   ShopifyCollectionNode,
   ShopifyCollectionsResponse,
   ShopifyProductNode,
+  ShopifyProductsBySortResponse,
   ShopifyProductsResponse,
   ShopifyShopInfoResponse,
 } from "./types";
@@ -115,10 +117,34 @@ function toProduct(
   };
 }
 
+/** Curated brand list + collection→brand lookup, shared by the full catalogue
+ *  assembly and the lighter homepage-rail fetch below. Live collection imagery
+ *  wins; the display name stays the static one (live collection titles are
+ *  utilitarian — "Lattafa Collection" — and using them would split a house
+ *  whenever a product misses its collection and falls back to the static
+ *  brand string). */
+async function getBrandLookup(): Promise<{
+  brands: Brand[];
+  brandByCollectionHandle: ReadonlyMap<string, Brand>;
+}> {
+  const collectionNodes = await fetchCollections();
+  const liveCollectionsByHandle = new Map(collectionNodes.map((c) => [c.handle, c]));
+
+  const brands: Brand[] = CATALOG.brands.map((staticBrand) => {
+    const live = liveCollectionsByHandle.get(staticBrand.handle);
+    return {
+      handle: staticBrand.handle,
+      name: staticBrand.name,
+      logo: live?.image?.url ?? staticBrand.logo,
+    };
+  });
+  return { brands, brandByCollectionHandle: new Map(brands.map((b) => [b.handle, b])) };
+}
+
 async function assembleLiveCatalog(): Promise<Catalog> {
-  const [productNodes, collectionNodes, shop] = await Promise.all([
+  const [productNodes, { brands, brandByCollectionHandle }, shop] = await Promise.all([
     fetchAllProducts(),
-    fetchCollections(),
+    getBrandLookup(),
     fetchShop(),
   ]);
 
@@ -140,22 +166,6 @@ async function assembleLiveCatalog(): Promise<Catalog> {
       return url ? { ...policy, url } : policy;
     }),
   };
-
-  const liveCollectionsByHandle = new Map(collectionNodes.map((c) => [c.handle, c]));
-
-  // Curated brand list: the static entry keeps its display name (live
-  // collection titles are utilitarian — "Lattafa Collection" — and using them
-  // would also split a house whenever a product misses its collection and
-  // falls back to the static brand string). Live collection imagery wins.
-  const brands: Brand[] = CATALOG.brands.map((staticBrand) => {
-    const live = liveCollectionsByHandle.get(staticBrand.handle);
-    return {
-      handle: staticBrand.handle,
-      name: staticBrand.name,
-      logo: live?.image?.url ?? staticBrand.logo,
-    };
-  });
-  const brandByCollectionHandle = new Map(brands.map((b) => [b.handle, b]));
 
   const staticByHandle = new Map(CATALOG.products.map((p) => [p.handle, p]));
   const products = productNodes.map((node) =>
@@ -191,5 +201,50 @@ export const getLiveCatalog = cache(async (): Promise<Catalog> => {
   } catch (error) {
     console.error("[shopify] live catalog unavailable, serving static fallback:", error);
     return CATALOG;
+  }
+});
+
+interface HomeRailSpec {
+  sortKey: ProductSortKey;
+  reverse: boolean;
+  first: number;
+}
+
+async function fetchRail({ sortKey, reverse, first }: HomeRailSpec): Promise<Product[]> {
+  const [{ data, errors }, { brandByCollectionHandle }] = await Promise.all([
+    shopifyClient.request<ShopifyProductsBySortResponse>(PRODUCTS_BY_SORT_QUERY, {
+      variables: { first, sortKey, reverse },
+    }),
+    getBrandLookup(),
+  ]);
+  if (!data) throw new Error(`Storefront products-by-sort query failed: ${JSON.stringify(errors)}`);
+
+  const staticByHandle = new Map(CATALOG.products.map((p) => [p.handle, p]));
+  return data.products.edges.map((edge) => toProduct(edge.node, brandByCollectionHandle, staticByHandle));
+}
+
+const cachedRail = unstable_cache(fetchRail, ["shopify-home-rail"], {
+  revalidate: REVALIDATE_SECONDS,
+  tags: ["shopify-catalog"],
+});
+
+/**
+ * Homepage rail picks driven by real, live Shopify sort signals instead of a
+ * curated handle list — "Best Sellers" is Shopify's actual sales-ranked sort,
+ * "Trending" is newest-added, "Exclusive" is highest-priced. Falls back to
+ * the equivalent static curation (see src/data/catalog.ts `sections`) if the
+ * Storefront API is unreachable.
+ */
+export const getHomeRail = cache(async (spec: HomeRailSpec, fallbackHandles: readonly string[]) => {
+  try {
+    return await cachedRail(spec);
+  } catch (error) {
+    console.error("[shopify] home rail unavailable, serving static fallback:", error);
+    const staticByHandle: ReadonlyMap<string, Product> = new Map(
+      CATALOG.products.map((p) => [p.handle, p]),
+    );
+    return fallbackHandles
+      .map((handle) => staticByHandle.get(handle))
+      .filter((p): p is Product => p !== undefined);
   }
 });

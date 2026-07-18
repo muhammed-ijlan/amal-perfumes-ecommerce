@@ -1,11 +1,8 @@
 "use client";
 
-import { useMemo } from "react";
 import { useCart } from "@/features/cart/CartProvider";
 import { CATALOG } from "@/data/catalog";
-import { useCatalog } from "@/data/catalog-context";
 import { ROUTES } from "@/constants/routes";
-import { imagedFirst, pickByHandles } from "@/lib/selectors";
 import { Hero } from "./sections/Hero";
 import {
   BrandHouses,
@@ -20,19 +17,25 @@ import {
 import { FamilyExplorer, MoodOccasion, NotesExplorer } from "./sections/Discovery";
 import { HouseStories, ImmersiveCTA, LayeringGuide } from "./sections/Editorial";
 import { OudChapters, ScrollStory } from "./sections/ScrollStory";
+import type { Product } from "@/types/catalog";
 
-const { sections, banners } = CATALOG;
+const { banners } = CATALOG;
+
+export interface HomeViewProps {
+  /** Live Shopify BEST_SELLING sort. */
+  bestSellers: Product[];
+  /** Live Shopify CREATED_AT (newest) sort. */
+  trending: Product[];
+  /** Live Shopify PRICE (highest) sort. */
+  exclusive: Product[];
+}
 
 /**
  * Homepage — the live-site section order, elevated with scroll-reveal
  * animations, scent-discovery bands, pinned story sections and an SEO FAQ band.
  */
-export function HomeView() {
+export function HomeView({ bestSellers, trending, exclusive }: HomeViewProps) {
   const { add } = useCart();
-  const catalog = useCatalog();
-  const bestSellers = useMemo(() => pickByHandles(catalog, sections.bestSellers), [catalog]);
-  const trending = useMemo(() => imagedFirst(pickByHandles(catalog, sections.trending)), [catalog]);
-  const exclusive = useMemo(() => imagedFirst(pickByHandles(catalog, sections.exclusive)), [catalog]);
 
   return (
     <main>
@@ -43,7 +46,7 @@ export function HomeView() {
       <ProductRail
         eyebrow="The Collection"
         title="Explore Our Best Sellers"
-        action={{ label: "View All", href: ROUTES.collection("ahmed-al-maghribi") }}
+        action={{ label: "View All", href: ROUTES.shop }}
         products={bestSellers}
         onAdd={add}
       />
@@ -54,7 +57,7 @@ export function HomeView() {
       <ProductRail
         eyebrow="Most Wanted"
         title="Trending Fragrances"
-        action={{ label: "View All", href: ROUTES.collection("lattafa-collection") }}
+        action={{ label: "View All", href: ROUTES.shop }}
         products={trending}
         onAdd={add}
       />
@@ -68,9 +71,9 @@ export function HomeView() {
       />
 
       <ProductRail
-        eyebrow="The Hawas Line"
+        eyebrow="Premium Selection"
         title="Exclusive Scents"
-        action={{ label: "View All", href: ROUTES.collection("rasasi-perfumes") }}
+        action={{ label: "View All", href: ROUTES.shop }}
         products={exclusive}
         cols={6}
         compact

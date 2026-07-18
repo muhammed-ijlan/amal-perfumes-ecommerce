@@ -37,6 +37,15 @@ export interface ShopifyProductsResponse {
   };
 }
 
+/** Storefront API's ProductSortKeys enum — only the values this app uses. */
+export type ProductSortKey = "BEST_SELLING" | "CREATED_AT" | "PRICE" | "TITLE";
+
+export interface ShopifyProductsBySortResponse {
+  products: {
+    edges: { node: ShopifyProductNode }[];
+  };
+}
+
 export interface ShopifyCollectionNode {
   id: string;
   handle: string;
