@@ -125,14 +125,9 @@ export function Header() {
               <Icon name="search" size={20} />
             </button>
             {!isMobile ? (
-              <button
-                type="button"
-                className={ICON_BTN}
-                aria-label="Account"
-                title="Account"
-              >
+              <Link href={ROUTES.account} className={ICON_BTN} aria-label="Account" title="Account">
                 <Icon name="user" size={20} />
-              </button>
+              </Link>
             ) : null}
             <button
               type="button"
