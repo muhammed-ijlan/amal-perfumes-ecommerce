@@ -31,32 +31,35 @@ const sans = Jost({
   fallback: ["Avenir Next", "Century Gothic", "sans-serif"],
 });
 
-export const metadata: Metadata = {
-  metadataBase: new URL(SITE.url),
-  title: {
-    default: "Amal Perfumes — Authentic Arabian Fragrances",
-    template: "%s · Amal Perfumes",
-  },
-  description:
-    "Authentic Oudh, attar and Eau de Parfum from premium Middle-Eastern houses — 100% genuine, authorised partners, COD and pan-India delivery.",
-  keywords: [
-    "Amal Perfumes",
-    "Arabian perfume",
-    "oudh",
-    "attar",
-    "Lattafa",
-    "Ahmed Al Maghribi",
-    "Rasasi",
-    "Afnan",
-  ],
-  openGraph: {
-    title: "Amal Perfumes — Authentic Arabian Fragrances",
-    description: "The essence of luxury, from the finest houses.",
-    siteName: CATALOG.store.name,
-    type: "website",
-    images: [{ url: CATALOG.banners.heroDesktop }],
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { store } = await getLiveCatalog();
+  return {
+    metadataBase: new URL(SITE.url),
+    title: {
+      default: "Amal Perfumes — Authentic Arabian Fragrances",
+      template: `%s · ${store.name}`,
+    },
+    description:
+      "Authentic Oudh, attar and Eau de Parfum from premium Middle-Eastern houses — 100% genuine, authorised partners, COD and pan-India delivery.",
+    keywords: [
+      "Amal Perfumes",
+      "Arabian perfume",
+      "oudh",
+      "attar",
+      "Lattafa",
+      "Ahmed Al Maghribi",
+      "Rasasi",
+      "Afnan",
+    ],
+    openGraph: {
+      title: "Amal Perfumes — Authentic Arabian Fragrances",
+      description: "The essence of luxury, from the finest houses.",
+      siteName: store.name,
+      type: "website",
+      images: [{ url: CATALOG.banners.heroDesktop }],
+    },
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: "#14100a",
