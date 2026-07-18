@@ -69,6 +69,13 @@ const PRODUCT_FIELDS = `#graphql
   tags
   availableForSale
   description
+  variants(first: 1) {
+    edges {
+      node {
+        id
+      }
+    }
+  }
   featuredImage {
     url
     altText

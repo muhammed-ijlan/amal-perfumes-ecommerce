@@ -6,9 +6,12 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
+import { useCatalog } from "@/data/catalog-context";
+import type { CartSnapshot } from "@/lib/shopify/cart";
 import type { CartLine, Product } from "@/types/catalog";
 
 export interface CartContextValue {
@@ -16,6 +19,10 @@ export interface CartContextValue {
   count: number;
   subtotal: number;
   isOpen: boolean;
+  /** Shopify hosted-checkout URL for the current cart (undefined while empty). */
+  checkoutUrl?: string;
+  /** True while a cart mutation is in flight. */
+  pending: boolean;
   add: (product: Product, qty?: number) => void;
   setQty: (handle: string, qty: number) => void;
   remove: (handle: string) => void;
@@ -24,70 +31,155 @@ export interface CartContextValue {
 }
 
 const CartContext = createContext<CartContextValue | null>(null);
-const STORAGE_KEY = "amal-cart";
+const CART_ID_KEY = "amal-cart-id";
+
+interface CartApiResponse {
+  cart?: CartSnapshot | null;
+  error?: string;
+}
 
 /**
- * Session cart with localStorage persistence. Hydration is deferred to an effect
- * so server and first client render agree (empty cart) before the stored cart
- * is merged in.
+ * Shopify-backed cart. The cart lives at Shopify (Cart API, via /api/cart so
+ * the private token stays server-side); the browser persists only the cart id.
+ * Line display data (title, imagery, brand) resolves from the live catalogue
+ * by handle, and money comes from Shopify's own cart totals.
  */
 export function CartProvider({ children }: { children: ReactNode }) {
-  const [lines, setLines] = useState<CartLine[]>([]);
+  const catalog = useCatalog();
+  const [cart, setCart] = useState<CartSnapshot | null>(null);
   const [isOpen, setIsOpen] = useState(false);
-  const [hydrated, setHydrated] = useState(false);
+  const [pending, setPending] = useState(false);
+  // Guards against out-of-order responses (e.g. rapid qty clicks) — only the
+  // latest request's snapshot is applied.
+  const seqRef = useRef(0);
 
-  useEffect(() => {
+  const applyCart = useCallback((snapshot: CartSnapshot | null) => {
+    setCart(snapshot);
     try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) setLines(JSON.parse(raw) as CartLine[]);
+      if (snapshot) window.localStorage.setItem(CART_ID_KEY, snapshot.id);
+      else window.localStorage.removeItem(CART_ID_KEY);
     } catch {
-      /* ignore malformed storage */
+      /* storage unavailable (private mode) — cart still works for the session */
     }
-    setHydrated(true);
   }, []);
 
+  // Rehydrate the Shopify cart on mount from the persisted id.
   useEffect(() => {
-    if (!hydrated) return;
+    let cancelled = false;
+    let storedId: string | null = null;
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(lines));
+      storedId = window.localStorage.getItem(CART_ID_KEY);
     } catch {
-      /* storage may be unavailable (private mode) — non-fatal */
+      /* ignore */
     }
-  }, [lines, hydrated]);
+    if (!storedId) return;
 
-  const add = useCallback((product: Product, qty = 1) => {
-    setLines((prev) => {
-      const existing = prev.find((line) => line.product.handle === product.handle);
-      if (existing) {
-        return prev.map((line) =>
-          line === existing ? { ...line, qty: line.qty + qty } : line,
-        );
+    fetch(`/api/cart?id=${encodeURIComponent(storedId)}`)
+      .then((res) => res.json() as Promise<CartApiResponse>)
+      .then(({ cart: snapshot }) => {
+        if (!cancelled) applyCart(snapshot ?? null);
+      })
+      .catch(() => {
+        /* network hiccup — keep the id, retry next mount */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [applyCart]);
+
+  const mutate = useCallback(
+    async (body: Record<string, unknown>) => {
+      const seq = ++seqRef.current;
+      setPending(true);
+      try {
+        const res = await fetch("/api/cart", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const payload = (await res.json()) as CartApiResponse;
+        if (payload.error) throw new Error(payload.error);
+        if (seq === seqRef.current && payload.cart !== undefined) applyCart(payload.cart);
+      } catch (error) {
+        console.error("[cart]", error);
+      } finally {
+        if (seq === seqRef.current) setPending(false);
       }
-      return [...prev, { product, qty }];
-    });
-    setIsOpen(true);
-  }, []);
+    },
+    [applyCart],
+  );
 
-  const setQty = useCallback((handle: string, qty: number) => {
-    setLines((prev) => prev.map((line) => (line.product.handle === handle ? { ...line, qty } : line)));
-  }, []);
+  const add = useCallback(
+    (product: Product, qty = 1) => {
+      if (!product.variantId) {
+        console.error(`[cart] product ${product.handle} has no variantId`);
+        return;
+      }
+      setIsOpen(true);
+      void mutate({ action: "add", cartId: cart?.id, variantId: product.variantId, qty });
+    },
+    [cart?.id, mutate],
+  );
 
-  const remove = useCallback((handle: string) => {
-    setLines((prev) => prev.filter((line) => line.product.handle !== handle));
-  }, []);
+  const setQty = useCallback(
+    (handle: string, qty: number) => {
+      const line = cart?.lines.find((l) => l.handle === handle);
+      if (!cart || !line) return;
+      void mutate({ action: "update", cartId: cart.id, lineId: line.lineId, qty });
+    },
+    [cart, mutate],
+  );
+
+  const remove = useCallback(
+    (handle: string) => {
+      const line = cart?.lines.find((l) => l.handle === handle);
+      if (!cart || !line) return;
+      void mutate({ action: "remove", cartId: cart.id, lineId: line.lineId });
+    },
+    [cart, mutate],
+  );
 
   const open = useCallback(() => setIsOpen(true), []);
   const close = useCallback(() => setIsOpen(false), []);
 
-  const count = useMemo(() => lines.reduce((n, line) => n + line.qty, 0), [lines]);
-  const subtotal = useMemo(
-    () => lines.reduce((sum, line) => sum + line.product.price * line.qty, 0),
-    [lines],
-  );
+  // Resolve Shopify lines to full products for display. A line whose product
+  // vanished from the store falls back to a minimal stub so the qty/remove
+  // controls still work (price comes from Shopify's line total either way).
+  const lines = useMemo<CartLine[]>(() => {
+    if (!cart) return [];
+    return cart.lines.map((line) => {
+      const product =
+        catalog.products.find((p) => p.handle === line.handle) ??
+        ({
+          handle: line.handle,
+          title: line.handle,
+          brand: "",
+          variantId: line.variantId,
+          price: line.qty ? line.lineTotal / line.qty : 0,
+          img: null,
+        } satisfies Product);
+      return { product, qty: line.qty, lineId: line.lineId, lineTotal: line.lineTotal };
+    });
+  }, [cart, catalog]);
+
+  const count = cart?.totalQuantity ?? 0;
+  const subtotal = cart?.subtotal ?? 0;
 
   const value = useMemo<CartContextValue>(
-    () => ({ lines, count, subtotal, isOpen, add, setQty, remove, open, close }),
-    [lines, count, subtotal, isOpen, add, setQty, remove, open, close],
+    () => ({
+      lines,
+      count,
+      subtotal,
+      isOpen,
+      checkoutUrl: cart?.checkoutUrl,
+      pending,
+      add,
+      setQty,
+      remove,
+      open,
+      close,
+    }),
+    [lines, count, subtotal, isOpen, cart?.checkoutUrl, pending, add, setQty, remove, open, close],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

@@ -31,6 +31,7 @@ export interface ShopifyProductNode {
   tags: string[];
   availableForSale: boolean;
   description?: string;
+  variants: { edges: { node: { id: string } }[] };
   featuredImage: ShopifyImage | null;
   images: { edges: { node: ShopifyImage }[] };
   collections: { edges: { node: ShopifyCollectionRef }[] };

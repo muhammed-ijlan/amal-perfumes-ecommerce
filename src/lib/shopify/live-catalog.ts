@@ -103,6 +103,7 @@ function toProduct(node: ShopifyProductNode, brandByCollectionHandle: ReadonlyMa
     handle: node.handle,
     title: node.title,
     brand,
+    variantId: node.variants.edges[0]?.node.id,
     price,
     compareAt,
     soldOut: !node.availableForSale,
