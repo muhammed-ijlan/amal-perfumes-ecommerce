@@ -19,6 +19,22 @@ const NAV_LINK =
 const ICON_BTN =
   "relative grid h-11 w-11 place-items-center border-0 bg-transparent text-ivory-100 cursor-pointer transition-colors duration-[160ms] ease-luxe hover:text-gold-300";
 
+interface Session {
+  signedIn: boolean;
+  firstName?: string | null;
+  email?: string;
+}
+
+/** Gold initial badge shown wherever the customer is signed in. */
+function AvatarBadge({ session }: { session: Session }) {
+  const initial = (session.firstName?.[0] ?? session.email?.[0] ?? "A").toUpperCase();
+  return (
+    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-pill bg-gold-500 font-sans text-xs font-semibold text-noir-950">
+      {initial}
+    </span>
+  );
+}
+
 /**
  * Sticky noir header: announcement bar, logo, nav with a Brands mega-menu,
  * predictive search overlay, account and cart  -count actions. Collapses to a
@@ -35,8 +51,25 @@ export function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [brandsOpen, setBrandsOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [session, setSession] = useState<Session | null>(null);
 
   const results = useMemo(() => searchProducts(catalog, query, 5), [catalog, query]);
+
+  // Session probe — null while loading keeps the neutral icon (no flicker).
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/me", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data: Session) => {
+        if (active) setSession(data);
+      })
+      .catch(() => {
+        if (active) setSession({ signedIn: false });
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Close every overlay whenever the route changes.
   useEffect(() => {
@@ -125,9 +158,30 @@ export function Header() {
               <Icon name="search" size={20} />
             </button>
             {!isMobile ? (
-              <Link href={ROUTES.account} className={ICON_BTN} aria-label="Account" title="Account">
-                <Icon name="user" size={20} />
-              </Link>
+              session?.signedIn ? (
+                <Link
+                  href={ROUTES.account}
+                  className="ml-1 inline-flex h-11 cursor-pointer items-center gap-2 px-1.5 text-ivory-100 transition-colors duration-[160ms] ease-luxe hover:text-gold-300"
+                  title="My Account"
+                >
+                  <AvatarBadge session={session} />
+                  <span className="max-w-[12ch] overflow-hidden text-ellipsis whitespace-nowrap font-sans text-xs font-medium tracking-caps uppercase">
+                    {session.firstName || "Account"}
+                  </span>
+                </Link>
+              ) : session ? (
+                <a
+                  href={ROUTES.login}
+                  className="ml-1 inline-flex h-9 cursor-pointer items-center gap-2 self-center rounded-pill border border-gold-500/60 px-4 font-sans text-xs font-medium tracking-caps uppercase text-gold-200 transition-colors duration-[160ms] ease-luxe hover:border-gold-300 hover:text-gold-300"
+                >
+                  <Icon name="user" size={15} />
+                  Sign In
+                </a>
+              ) : (
+                <span className={ICON_BTN} aria-hidden>
+                  <Icon name="user" size={20} />
+                </span>
+              )
             ) : null}
             <button
               type="button"
@@ -149,6 +203,30 @@ export function Header() {
           <nav
             className={`flex flex-col border-t border-line-on-dark bg-noir-950 pb-[18px] pt-2.5 ${GUTTER}`}
           >
+            {session?.signedIn ? (
+              <Link
+                href={ROUTES.account}
+                className="mb-1.5 flex items-center gap-2.5 border-b border-line-on-dark pb-3 pt-1 text-ivory-100"
+              >
+                <AvatarBadge session={session} />
+                <span className="flex flex-col">
+                  <span className="font-sans text-xs font-medium tracking-caps uppercase">
+                    {session.firstName || "My Account"}
+                  </span>
+                  <span className="font-sans text-2xs text-text-on-dark-muted">
+                    View account &amp; orders
+                  </span>
+                </span>
+              </Link>
+            ) : session ? (
+              <a
+                href={ROUTES.login}
+                className="mb-1.5 flex items-center gap-2.5 border-b border-line-on-dark pb-3 pt-1 font-sans text-xs font-medium tracking-caps uppercase text-gold-200"
+              >
+                <Icon name="user" size={16} />
+                Sign In
+              </a>
+            ) : null}
             <Link href={ROUTES.home} className={NAV_LINK}>
               Home
             </Link>

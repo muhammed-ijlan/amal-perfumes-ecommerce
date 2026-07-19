@@ -260,7 +260,7 @@ async function customerAccountRequest<T>(
   return json.data as T;
 }
 
-function assertNoUserErrors(errors: UserError[], action: string): void {
+function assertNoUserErrors(errors: UserError[]): void {
   if (errors.length) throw new CustomerError(errors[0]!.message);
 }
 
@@ -293,14 +293,14 @@ export async function updateProfile(input: { firstName: string; lastName: string
   const data = await customerAccountRequest<{
     customerUpdate: { customer: unknown; userErrors: UserError[] };
   }>(CUSTOMER_UPDATE, { input: { firstName: input.firstName, lastName: input.lastName } });
-  assertNoUserErrors(data.customerUpdate.userErrors, "Profile update");
+  assertNoUserErrors(data.customerUpdate.userErrors);
 }
 
 export async function createAddress(address: AddressInput, makeDefault = false): Promise<Address> {
   const data = await customerAccountRequest<{
     customerAddressCreate: { customerAddress: RawAddress | null; userErrors: UserError[] };
   }>(ADDRESS_CREATE, { address: toAddressInput(address), defaultAddress: makeDefault });
-  assertNoUserErrors(data.customerAddressCreate.userErrors, "Add address");
+  assertNoUserErrors(data.customerAddressCreate.userErrors);
   if (!data.customerAddressCreate.customerAddress) throw new Error("Add address failed: no address returned");
   return toAddress(data.customerAddressCreate.customerAddress);
 }
@@ -309,7 +309,7 @@ export async function updateAddress(id: string, address: AddressInput): Promise<
   const data = await customerAccountRequest<{
     customerAddressUpdate: { customerAddress: RawAddress | null; userErrors: UserError[] };
   }>(ADDRESS_UPDATE, { addressId: id, address: toAddressInput(address) });
-  assertNoUserErrors(data.customerAddressUpdate.userErrors, "Update address");
+  assertNoUserErrors(data.customerAddressUpdate.userErrors);
   if (!data.customerAddressUpdate.customerAddress) throw new Error("Update address failed: no address returned");
   return toAddress(data.customerAddressUpdate.customerAddress);
 }
@@ -318,13 +318,13 @@ export async function deleteAddress(id: string): Promise<void> {
   const data = await customerAccountRequest<{
     customerAddressDelete: { deletedAddressId: string | null; userErrors: UserError[] };
   }>(ADDRESS_DELETE, { addressId: id });
-  assertNoUserErrors(data.customerAddressDelete.userErrors, "Delete address");
+  assertNoUserErrors(data.customerAddressDelete.userErrors);
 }
 
 export async function setDefaultAddress(id: string): Promise<void> {
   const data = await customerAccountRequest<{
     customerAddressUpdate: { customerAddress: RawAddress | null; userErrors: UserError[] };
   }>(ADDRESS_UPDATE, { addressId: id, defaultAddress: true });
-  assertNoUserErrors(data.customerAddressUpdate.userErrors, "Set default address");
+  assertNoUserErrors(data.customerAddressUpdate.userErrors);
 }
 
