@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Icon } from "@/components/ui/Icon";
+import { INDIAN_STATES } from "@/constants/indian-states";
 import type { Address, AddressInput } from "@/lib/shopify/customer";
 
 const EMPTY_ADDRESS: AddressInput = {
@@ -48,6 +49,31 @@ async function callAddressApi(body: Record<string, unknown>): Promise<{ error?: 
   }
 }
 
+function StateSelect({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  return (
+    <label className="group block w-full">
+      <span className="mb-0.5 block font-sans text-2xs font-medium tracking-caps uppercase text-text-muted transition-colors duration-[160ms] ease-luxe group-focus-within:text-text-accent">
+        State *
+      </span>
+      <select
+        required
+        className="w-full cursor-pointer rounded-none border-0 border-b border-b-line-strong bg-transparent px-0 py-2.5 font-sans text-base text-text-body outline-none transition-colors duration-[160ms] ease-luxe focus:border-b-gold-500"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      >
+        <option value="" disabled>
+          Select a state
+        </option>
+        {INDIAN_STATES.map((state) => (
+          <option key={state.code} value={state.name}>
+            {state.name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 function AddressForm({
   initial,
   busy,
@@ -80,11 +106,11 @@ function AddressForm({
       <Input label="Address Line 2 (optional)" value={address.address2 ?? ""} onChange={set("address2")} />
       <div className="grid grid-cols-2 gap-5 max-mobile:grid-cols-1">
         <Input label="City" required value={address.city ?? ""} onChange={set("city")} />
-        <Input label="State" required value={address.province ?? ""} onChange={set("province")} />
+        <StateSelect value={address.province ?? ""} onChange={set("province")} />
       </div>
       <div className="grid grid-cols-2 gap-5 max-mobile:grid-cols-1">
         <Input label="PIN Code" required value={address.zip ?? ""} onChange={set("zip")} />
-        <Input label="Country" required value={address.country ?? ""} onChange={set("country")} />
+        <Input label="Country" value="India" className="pointer-events-none opacity-60" />
       </div>
       <Input label="Phone" type="tel" value={address.phone ?? ""} onChange={set("phone")} placeholder="+91 9XXXXXXXXX" />
       <div className="flex gap-3">

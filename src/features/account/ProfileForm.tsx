@@ -6,13 +6,12 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import type { Customer } from "@/lib/shopify/customer";
 
-/** Editable name/phone — email is Shopify's account identifier and isn't
- *  editable here (changing it is a separate, more sensitive Shopify flow). */
+/** Editable name only — email/phone are owned by Shopify's hosted account
+ *  system (verified via OTP) and aren't editable through the write API. */
 export function ProfileForm({ customer }: { customer: Customer }) {
   const router = useRouter();
   const [firstName, setFirstName] = useState(customer.firstName ?? "");
   const [lastName, setLastName] = useState(customer.lastName ?? "");
-  const [phone, setPhone] = useState(customer.phone ?? "");
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -26,7 +25,7 @@ export function ProfileForm({ customer }: { customer: Customer }) {
       const res = await fetch("/api/account/profile", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ firstName, lastName, phone: phone || undefined }),
+        body: JSON.stringify({ firstName, lastName }),
       });
       const payload = (await res.json()) as { ok?: boolean; error?: string };
       if (!payload.ok) {
@@ -52,7 +51,9 @@ export function ProfileForm({ customer }: { customer: Customer }) {
         <Input label="Last Name" required value={lastName} onChange={setLastName} />
       </div>
       <Input label="Email" value={customer.email} className="pointer-events-none opacity-60" />
-      <Input label="Phone" type="tel" value={phone} onChange={setPhone} placeholder="+91 9XXXXXXXXX" />
+      {customer.phone ? (
+        <Input label="Phone" value={customer.phone} className="pointer-events-none opacity-60" />
+      ) : null}
       {error ? <p className="font-sans text-sm text-price-sale">{error}</p> : null}
       {saved && !error ? <p className="font-sans text-sm text-success">Profile updated.</p> : null}
       <Button type="submit" disabled={busy} className="self-start">

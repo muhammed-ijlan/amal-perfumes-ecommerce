@@ -1,12 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { CustomerError, updateProfile } from "@/lib/shopify/customer";
-import { getCustomerToken, setCustomerCookie } from "@/lib/shopify/session";
 
 export async function POST(request: NextRequest) {
-  const token = await getCustomerToken();
-  if (!token) return NextResponse.json({ error: "Not signed in." }, { status: 401 });
-
-  let body: { firstName?: string; lastName?: string; phone?: string };
+  let body: { firstName?: string; lastName?: string };
   try {
     body = await request.json();
   } catch {
@@ -17,16 +13,11 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const refreshed = await updateProfile(token, {
-      firstName: body.firstName,
-      lastName: body.lastName,
-      phone: body.phone,
-    });
-    if (refreshed) await setCustomerCookie(refreshed);
+    await updateProfile({ firstName: body.firstName, lastName: body.lastName });
     return NextResponse.json({ ok: true });
   } catch (error) {
     if (error instanceof CustomerError) {
-      return NextResponse.json({ error: error.message }, { status: 422 });
+      return NextResponse.json({ error: error.message }, { status: error.message === "Not signed in." ? 401 : 422 });
     }
     console.error("[account] profile update:", error);
     return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 500 });

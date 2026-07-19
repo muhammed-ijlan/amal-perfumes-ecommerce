@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getCustomer } from "@/lib/shopify/customer";
-import { getCustomerToken } from "@/lib/shopify/session";
 import { AccountView } from "@/features/account/AccountView";
 import { ROUTES } from "@/constants/routes";
 
@@ -14,10 +13,7 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function AccountPage() {
-  const token = await getCustomerToken();
-  if (!token) redirect(ROUTES.login);
-
-  const customer = await getCustomer(token);
+  const customer = await getCustomer();
   if (!customer) redirect(ROUTES.login);
 
   return <AccountView customer={customer} />;

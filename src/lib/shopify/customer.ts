@@ -1,55 +1,20 @@
 import "server-only";
-import { shopifyClient } from "./client";
+import { CUSTOMER_ACCOUNT_CLIENT_ID, getCustomerAccountGraphqlEndpoint, getOidcConfig } from "./oidc";
+import {
+  clearTokenCookies,
+  getAccessToken,
+  getRefreshToken,
+  isAccessTokenStale,
+  setTokenCookies,
+} from "./session";
+import { INDIAN_STATES } from "@/constants/indian-states";
 
 /**
- * Shopify customer accounts (classic, via Storefront API) — register, login,
- * logout, profile, orders and saved addresses. The customer access token is
- * held in an httpOnly cookie by the /api/auth routes; it never touches
- * client-side JS.
+ * Shopify's new Customer Accounts (Customer Account API) — sign-in itself
+ * happens on Shopify's hosted pages via /api/auth/*; this module only reads
+ * and writes customer data (profile, addresses, orders) once a session
+ * exists. Auth is a bearer access token, refreshed transparently here.
  */
-
-const CUSTOMER_CREATE = `#graphql
-  mutation CustomerCreate($input: CustomerCreateInput!) {
-    customerCreate(input: $input) {
-      customer {
-        id
-        email
-      }
-      customerUserErrors {
-        code
-        field
-        message
-      }
-    }
-  }
-`;
-
-const ACCESS_TOKEN_CREATE = `#graphql
-  mutation CustomerAccessTokenCreate($input: CustomerAccessTokenCreateInput!) {
-    customerAccessTokenCreate(input: $input) {
-      customerAccessToken {
-        accessToken
-        expiresAt
-      }
-      customerUserErrors {
-        code
-        message
-      }
-    }
-  }
-`;
-
-const ACCESS_TOKEN_DELETE = `#graphql
-  mutation CustomerAccessTokenDelete($token: String!) {
-    customerAccessTokenDelete(customerAccessToken: $token) {
-      deletedAccessToken
-      userErrors {
-        field
-        message
-      }
-    }
-  }
-`;
 
 const ADDRESS_FIELDS = `#graphql
   id
@@ -62,38 +27,28 @@ const ADDRESS_FIELDS = `#graphql
   province
   zip
   country
-  phone
+  phoneNumber
 `;
 
 const CUSTOMER_QUERY = `#graphql
-  query Customer($token: String!) {
-    customer(customerAccessToken: $token) {
+  query Customer {
+    customer {
       firstName
       lastName
-      email
-      phone
-      numberOfOrders
-      defaultAddress {
-        id
-      }
+      emailAddress { emailAddress }
+      phoneNumber { phoneNumber }
+      defaultAddress { id }
       addresses(first: 20) {
-        edges {
-          node {
-            ${ADDRESS_FIELDS}
-          }
-        }
+        edges { node { ${ADDRESS_FIELDS} } }
       }
-      orders(first: 20, sortKey: PROCESSED_AT, reverse: true) {
+      orders(first: 20, sortKey: CREATED_AT, reverse: true) {
         edges {
           node {
             name
-            processedAt
+            createdAt
             financialStatus
             fulfillmentStatus
-            totalPrice {
-              amount
-              currencyCode
-            }
+            totalPrice { amount currencyCode }
           }
         }
       }
@@ -102,82 +57,37 @@ const CUSTOMER_QUERY = `#graphql
 `;
 
 const CUSTOMER_UPDATE = `#graphql
-  mutation CustomerUpdate($token: String!, $customer: CustomerUpdateInput!) {
-    customerUpdate(customerAccessToken: $token, customer: $customer) {
-      customer {
-        firstName
-        lastName
-        phone
-      }
-      customerAccessToken {
-        accessToken
-        expiresAt
-      }
-      customerUserErrors {
-        code
-        field
-        message
-      }
+  mutation CustomerUpdate($input: CustomerUpdateInput!) {
+    customerUpdate(input: $input) {
+      customer { firstName lastName }
+      userErrors { field message }
     }
   }
 `;
 
 const ADDRESS_CREATE = `#graphql
-  mutation CustomerAddressCreate($token: String!, $address: MailingAddressInput!) {
-    customerAddressCreate(customerAccessToken: $token, address: $address) {
-      customerAddress {
-        ${ADDRESS_FIELDS}
-      }
-      customerUserErrors {
-        code
-        field
-        message
-      }
+  mutation CustomerAddressCreate($address: CustomerAddressInput!, $defaultAddress: Boolean) {
+    customerAddressCreate(address: $address, defaultAddress: $defaultAddress) {
+      customerAddress { ${ADDRESS_FIELDS} }
+      userErrors { field message }
     }
   }
 `;
 
 const ADDRESS_UPDATE = `#graphql
-  mutation CustomerAddressUpdate($token: String!, $id: ID!, $address: MailingAddressInput!) {
-    customerAddressUpdate(customerAccessToken: $token, id: $id, address: $address) {
-      customerAddress {
-        ${ADDRESS_FIELDS}
-      }
-      customerUserErrors {
-        code
-        field
-        message
-      }
+  mutation CustomerAddressUpdate($addressId: ID!, $address: CustomerAddressInput, $defaultAddress: Boolean) {
+    customerAddressUpdate(addressId: $addressId, address: $address, defaultAddress: $defaultAddress) {
+      customerAddress { ${ADDRESS_FIELDS} }
+      userErrors { field message }
     }
   }
 `;
 
 const ADDRESS_DELETE = `#graphql
-  mutation CustomerAddressDelete($token: String!, $id: ID!) {
-    customerAddressDelete(customerAccessToken: $token, id: $id) {
-      deletedCustomerAddressId
-      customerUserErrors {
-        code
-        field
-        message
-      }
-    }
-  }
-`;
-
-const DEFAULT_ADDRESS_UPDATE = `#graphql
-  mutation CustomerDefaultAddressUpdate($token: String!, $id: ID!) {
-    customerDefaultAddressUpdate(customerAccessToken: $token, addressId: $id) {
-      customer {
-        defaultAddress {
-          id
-        }
-      }
-      customerUserErrors {
-        code
-        field
-        message
-      }
+  mutation CustomerAddressDelete($addressId: ID!) {
+    customerAddressDelete(addressId: $addressId) {
+      deletedAddressId
+      userErrors { field message }
     }
   }
 `;
@@ -217,14 +127,8 @@ export interface Customer {
   defaultAddressId: string | null;
 }
 
-export interface CustomerSession {
-  accessToken: string;
-  expiresAt: string;
-}
-
-/** Thrown for expected account errors (wrong password, email taken, ...) —
- *  the message is safe to show the user verbatim. */
-export class CustomerError extends Error {}
+/** Thrown for expected, user-facing failures (validation, not signed in). */
+export class CustomerError extends Error { }
 
 interface RawAddress {
   id: string;
@@ -237,22 +141,21 @@ interface RawAddress {
   province: string | null;
   zip: string | null;
   country: string | null;
-  phone: string | null;
+  phoneNumber: string | null;
 }
 
 interface RawCustomer {
   firstName: string | null;
   lastName: string | null;
-  email: string;
-  phone: string | null;
-  numberOfOrders: string;
+  emailAddress: { emailAddress: string } | null;
+  phoneNumber: { phoneNumber: string } | null;
   defaultAddress: { id: string } | null;
   addresses: { edges: { node: RawAddress }[] };
   orders: {
     edges: {
       node: {
         name: string;
-        processedAt: string;
+        createdAt: string;
         financialStatus: string | null;
         fulfillmentStatus: string;
         totalPrice: { amount: string; currencyCode: string };
@@ -261,92 +164,124 @@ interface RawCustomer {
   };
 }
 
+interface UserError {
+  field: string[] | null;
+  message: string;
+}
+
 function toAddress(raw: RawAddress): Address {
-  return { ...raw };
+  return {
+    id: raw.id,
+    firstName: raw.firstName,
+    lastName: raw.lastName,
+    company: raw.company,
+    address1: raw.address1,
+    address2: raw.address2,
+    city: raw.city,
+    province: raw.province,
+    zip: raw.zip,
+    country: raw.country,
+    phone: raw.phoneNumber,
+  };
 }
 
-interface UserErrorPayload {
-  customerUserErrors: { code: string; field: string[] | null; message: string }[];
+/** Every address we accept is India-only (matches the storefront's Pan-India
+ *  delivery model) — territoryCode/zoneCode are the ISO codes the write API
+ *  requires, derived from the state name shown in the UI. */
+function toAddressInput(input: AddressInput): Record<string, unknown> {
+  const state = INDIAN_STATES.find((s) => s.name === input.province);
+  if (!state) throw new CustomerError("Please choose a valid state.");
+  return {
+    firstName: input.firstName,
+    lastName: input.lastName,
+    company: input.company || null,
+    address1: input.address1,
+    address2: input.address2 || null,
+    city: input.city,
+    zoneCode: state.code,
+    zip: input.zip,
+    territoryCode: "IN",
+    phoneNumber: input.phone || null,
+  };
 }
 
-function assertNoErrors<T extends UserErrorPayload>(payload: T | undefined, action: string): T {
-  if (!payload) throw new Error(`${action} failed: no response`);
-  if (payload.customerUserErrors.length) {
-    throw new CustomerError(payload.customerUserErrors[0]!.message);
+async function refreshAccessToken(): Promise<string | undefined> {
+  const refreshToken = await getRefreshToken();
+  if (!refreshToken) return undefined;
+
+  const config = await getOidcConfig();
+  const body = new URLSearchParams({
+    grant_type: "refresh_token",
+    client_id: CUSTOMER_ACCOUNT_CLIENT_ID,
+    refresh_token: refreshToken,
+  });
+  const res = await fetch(config.token_endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body,
+  });
+  if (!res.ok) {
+    await clearTokenCookies();
+    return undefined;
   }
-  return payload;
+  const payload = await res.json();
+  await setTokenCookies({
+    accessToken: payload.access_token,
+    refreshToken: payload.refresh_token,
+    idToken: payload.id_token,
+    expiresIn: payload.expires_in,
+  });
+  return payload.access_token as string;
 }
 
-export async function loginCustomer(email: string, password: string): Promise<CustomerSession> {
-  const { data, errors } = await shopifyClient.request<{
-    customerAccessTokenCreate: {
-      customerAccessToken: CustomerSession | null;
-      customerUserErrors: { code: string; message: string }[];
-    };
-  }>(ACCESS_TOKEN_CREATE, { variables: { input: { email, password } } });
+/** Null when there's no session, or the refresh token has been revoked. */
+async function getValidAccessToken(): Promise<string | undefined> {
+  if (await isAccessTokenStale()) return refreshAccessToken();
+  return getAccessToken();
+}
 
-  const payload = data?.customerAccessTokenCreate;
-  if (!payload) throw new Error(`Login request failed: ${JSON.stringify(errors)}`);
-  if (!payload.customerAccessToken) {
-    throw new CustomerError(
-      payload.customerUserErrors[0]?.code === "UNIDENTIFIED_CUSTOMER"
-        ? "Incorrect email or password."
-        : (payload.customerUserErrors[0]?.message ?? "Login failed."),
-    );
+async function customerAccountRequest<T>(
+  query: string,
+  variables?: Record<string, unknown>,
+): Promise<T> {
+  const token = await getValidAccessToken();
+  if (!token) throw new CustomerError("Not signed in.");
+
+  const endpoint = await getCustomerAccountGraphqlEndpoint();
+  const res = await fetch(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: token },
+    body: JSON.stringify({ query, variables }),
+  });
+  const json = await res.json();
+  if (json.errors) {
+    throw new Error(`Customer Account API error: ${JSON.stringify(json.errors)}`);
   }
-  return payload.customerAccessToken;
+  return json.data as T;
 }
 
-export async function registerCustomer(input: {
-  firstName: string;
-  lastName: string;
-  email: string;
-  password: string;
-}): Promise<CustomerSession> {
-  const { data, errors } = await shopifyClient.request<{
-    customerCreate: {
-      customer: { id: string; email: string } | null;
-      customerUserErrors: { code: string; message: string }[];
-    };
-  }>(CUSTOMER_CREATE, { variables: { input } });
-
-  const payload = data?.customerCreate;
-  if (!payload) throw new Error(`Register request failed: ${JSON.stringify(errors)}`);
-  if (!payload.customer) {
-    throw new CustomerError(payload.customerUserErrors[0]?.message ?? "Registration failed.");
-  }
-  // Log the new account straight in.
-  return loginCustomer(input.email, input.password);
+function assertNoUserErrors(errors: UserError[], action: string): void {
+  if (errors.length) throw new CustomerError(errors[0]!.message);
 }
 
-export async function logoutCustomer(accessToken: string): Promise<void> {
-  await shopifyClient
-    .request(ACCESS_TOKEN_DELETE, { variables: { token: accessToken } })
-    .catch(() => {
-      /* token already invalid — cookie clearing is what matters */
-    });
-}
+/** Null when there's no session (signed out, or the refresh token is dead). */
+export async function getCustomer(): Promise<Customer | null> {
+  if (!(await getValidAccessToken())) return null;
 
-/** Null when the token is expired/revoked. */
-export async function getCustomer(accessToken: string): Promise<Customer | null> {
-  const { data, errors } = await shopifyClient.request<{ customer: RawCustomer | null }>(
-    CUSTOMER_QUERY,
-    { variables: { token: accessToken } },
-  );
-  if (!data) throw new Error(`Customer query failed: ${JSON.stringify(errors)}`);
+  const data = await customerAccountRequest<{ customer: RawCustomer | null }>(CUSTOMER_QUERY);
   if (!data.customer) return null;
 
   return {
     firstName: data.customer.firstName,
     lastName: data.customer.lastName,
-    email: data.customer.email,
-    phone: data.customer.phone,
-    numberOfOrders: Number(data.customer.numberOfOrders),
+    email: data.customer.emailAddress?.emailAddress ?? "",
+    phone: data.customer.phoneNumber?.phoneNumber ?? null,
+    numberOfOrders: data.customer.orders.edges.length,
     defaultAddressId: data.customer.defaultAddress?.id ?? null,
     addresses: data.customer.addresses.edges.map((e) => toAddress(e.node)),
     orders: data.customer.orders.edges.map(({ node }) => ({
       name: node.name,
-      processedAt: node.processedAt,
+      processedAt: node.createdAt,
       financialStatus: node.financialStatus,
       fulfillmentStatus: node.fulfillmentStatus,
       total: Number(node.totalPrice.amount),
@@ -354,60 +289,42 @@ export async function getCustomer(accessToken: string): Promise<Customer | null>
   };
 }
 
-/** Updates name/phone. Returns a fresh session if Shopify rotates the token
- *  (it doesn't for these fields today, but the API allows for it). */
-export async function updateProfile(
-  accessToken: string,
-  input: { firstName: string; lastName: string; phone?: string },
-): Promise<CustomerSession | null> {
-  const { data } = await shopifyClient.request<{
-    customerUpdate: {
-      customer: unknown;
-      customerAccessToken: CustomerSession | null;
-      customerUserErrors: UserErrorPayload["customerUserErrors"];
-    };
-  }>(CUSTOMER_UPDATE, { variables: { token: accessToken, customer: input } });
-
-  const payload = assertNoErrors(data?.customerUpdate, "Profile update");
-  return payload.customerAccessToken;
+export async function updateProfile(input: { firstName: string; lastName: string }): Promise<void> {
+  const data = await customerAccountRequest<{
+    customerUpdate: { customer: unknown; userErrors: UserError[] };
+  }>(CUSTOMER_UPDATE, { input: { firstName: input.firstName, lastName: input.lastName } });
+  assertNoUserErrors(data.customerUpdate.userErrors, "Profile update");
 }
 
-export async function createAddress(accessToken: string, address: AddressInput): Promise<Address> {
-  const { data } = await shopifyClient.request<{
-    customerAddressCreate: { customerAddress: RawAddress | null } & UserErrorPayload;
-  }>(ADDRESS_CREATE, { variables: { token: accessToken, address } });
-
-  const payload = assertNoErrors(data?.customerAddressCreate, "Add address");
-  if (!payload.customerAddress) throw new Error("Add address failed: no address returned");
-  return toAddress(payload.customerAddress);
+export async function createAddress(address: AddressInput, makeDefault = false): Promise<Address> {
+  const data = await customerAccountRequest<{
+    customerAddressCreate: { customerAddress: RawAddress | null; userErrors: UserError[] };
+  }>(ADDRESS_CREATE, { address: toAddressInput(address), defaultAddress: makeDefault });
+  assertNoUserErrors(data.customerAddressCreate.userErrors, "Add address");
+  if (!data.customerAddressCreate.customerAddress) throw new Error("Add address failed: no address returned");
+  return toAddress(data.customerAddressCreate.customerAddress);
 }
 
-export async function updateAddress(
-  accessToken: string,
-  id: string,
-  address: AddressInput,
-): Promise<Address> {
-  const { data } = await shopifyClient.request<{
-    customerAddressUpdate: { customerAddress: RawAddress | null } & UserErrorPayload;
-  }>(ADDRESS_UPDATE, { variables: { token: accessToken, id, address } });
-
-  const payload = assertNoErrors(data?.customerAddressUpdate, "Update address");
-  if (!payload.customerAddress) throw new Error("Update address failed: no address returned");
-  return toAddress(payload.customerAddress);
+export async function updateAddress(id: string, address: AddressInput): Promise<Address> {
+  const data = await customerAccountRequest<{
+    customerAddressUpdate: { customerAddress: RawAddress | null; userErrors: UserError[] };
+  }>(ADDRESS_UPDATE, { addressId: id, address: toAddressInput(address) });
+  assertNoUserErrors(data.customerAddressUpdate.userErrors, "Update address");
+  if (!data.customerAddressUpdate.customerAddress) throw new Error("Update address failed: no address returned");
+  return toAddress(data.customerAddressUpdate.customerAddress);
 }
 
-export async function deleteAddress(accessToken: string, id: string): Promise<void> {
-  const { data } = await shopifyClient.request<{
-    customerAddressDelete: { deletedCustomerAddressId: string | null } & UserErrorPayload;
-  }>(ADDRESS_DELETE, { variables: { token: accessToken, id } });
-
-  assertNoErrors(data?.customerAddressDelete, "Delete address");
+export async function deleteAddress(id: string): Promise<void> {
+  const data = await customerAccountRequest<{
+    customerAddressDelete: { deletedAddressId: string | null; userErrors: UserError[] };
+  }>(ADDRESS_DELETE, { addressId: id });
+  assertNoUserErrors(data.customerAddressDelete.userErrors, "Delete address");
 }
 
-export async function setDefaultAddress(accessToken: string, id: string): Promise<void> {
-  const { data } = await shopifyClient.request<{
-    customerDefaultAddressUpdate: { customer: unknown } & UserErrorPayload;
-  }>(DEFAULT_ADDRESS_UPDATE, { variables: { token: accessToken, id } });
-
-  assertNoErrors(data?.customerDefaultAddressUpdate, "Set default address");
+export async function setDefaultAddress(id: string): Promise<void> {
+  const data = await customerAccountRequest<{
+    customerAddressUpdate: { customerAddress: RawAddress | null; userErrors: UserError[] };
+  }>(ADDRESS_UPDATE, { addressId: id, defaultAddress: true });
+  assertNoUserErrors(data.customerAddressUpdate.userErrors, "Set default address");
 }
+
