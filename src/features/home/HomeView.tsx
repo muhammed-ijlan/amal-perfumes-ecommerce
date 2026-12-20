@@ -18,7 +18,7 @@ import {
 } from "./sections/Showcase";
 import { FamilyExplorer, MoodOccasion, NotesExplorer } from "./sections/Discovery";
 import { HouseStories, ImmersiveCTA, LayeringGuide } from "./sections/Editorial";
-import { OudChapters, ScrollStory } from "./sections/ScrollStory";
+import { OudChapters, FragranceSpotlights } from "./sections/FragranceFeatures";
 import type { Product } from "@/types/catalog";
 
 
@@ -34,7 +34,7 @@ export interface HomeViewProps {
 
 /**
  * Homepage — the live-site section order, elevated with scroll-reveal
- * animations, scent-discovery bands, pinned story sections and an SEO FAQ band.
+ * animations, scent-discovery bands, fragrance guides and an SEO FAQ band.
  */
 export function HomeView({ bestSellers, trending, exclusive }: HomeViewProps) {
   const { banners } = useCatalog();
@@ -87,7 +87,7 @@ export function HomeView({ bestSellers, trending, exclusive }: HomeViewProps) {
       <NotesExplorer onAdd={add} />
       <LayeringGuide />
       <ProductFilms />
-      <ScrollStory />
+      <FragranceSpotlights />
       <HouseStories />
       <VisionBand />
       <FaqBand />

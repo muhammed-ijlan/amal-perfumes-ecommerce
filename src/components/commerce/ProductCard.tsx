@@ -32,13 +32,14 @@ function ProductCardImpl({ product, compact = false, onAdd, className }: Product
 
   return (
     <article className={["group block", className].filter(Boolean).join(" ")}>
-      <div className="relative aspect-[4/5] overflow-hidden rounded-sm border border-line bg-surface-sunken">
+      <div className="relative aspect-square overflow-hidden rounded-sm border border-line bg-white">
         {img ? (
           <>
             <RemoteImage
               src={img}
               alt={title}
               fill
+              style={{ objectFit: "contain" }}
               className="scale-100 transition-[transform_600ms_var(--ease-luxe)] group-hover:scale-[1.04]"
             />
             {imgAlt ? (
@@ -46,6 +47,7 @@ function ProductCardImpl({ product, compact = false, onAdd, className }: Product
                 src={imgAlt}
                 alt=""
                 fill
+                style={{ objectFit: "contain" }}
                 className="scale-100 opacity-0 transition-[opacity_280ms_var(--ease-luxe),transform_600ms_var(--ease-luxe)] group-hover:scale-[1.04] group-hover:opacity-100"
               />
             ) : null}

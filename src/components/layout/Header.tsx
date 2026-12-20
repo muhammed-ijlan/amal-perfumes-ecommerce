@@ -41,7 +41,7 @@ function AvatarBadge({ session }: { session: Session }) {
  * hamburger menu on mobile.
  */
 export function Header() {
-  const { isMobile } = useViewport();
+  const { isTablet: isMobile } = useViewport();
   const { count, open: openCart } = useCart();
   const catalog = useCatalog();
   const { store, brands } = catalog;
@@ -122,7 +122,7 @@ export function Header() {
           </Link>
 
           {!isMobile ? (
-            <nav className="flex items-center gap-6">
+            <nav className="flex items-center gap-6 max-tablet:hidden">
               <Link href={ROUTES.home} className={NAV_LINK}>
                 Home
               </Link>
@@ -203,7 +203,7 @@ export function Header() {
 
         {menuOpen && isMobile ? (
           <nav
-            className={`flex flex-col border-t border-line-on-dark bg-noir-950 pb-[18px] pt-2.5 ${GUTTER}`}
+            className={`absolute inset-x-0 top-full max-h-[calc(100dvh-104px)] overflow-y-auto overscroll-contain flex flex-col border-t border-line-on-dark bg-noir-950 pb-[18px] pt-2.5 ${GUTTER}`}
           >
             {session?.signedIn ? (
               <Link
@@ -263,7 +263,7 @@ export function Header() {
         ) : null}
 
         {brandsOpen && !isMobile ? (
-          <div className="border-t border-line-on-dark bg-noir-950">
+          <div className="absolute inset-x-0 top-full max-h-[calc(100dvh-104px)] overflow-y-auto overscroll-contain border-t border-line-on-dark bg-noir-950">
             <div
               className={`mx-auto grid max-w-[1320px] grid-cols-5 gap-x-6 gap-y-2.5 pb-6 pt-5 ${GUTTER}`}
             >
@@ -287,7 +287,7 @@ export function Header() {
         ) : null}
 
         {searchOpen ? (
-          <div className="border-t border-line-on-dark bg-noir-950">
+          <div className="absolute inset-x-0 top-full max-h-[calc(100dvh-104px)] overflow-y-auto overscroll-contain border-t border-line-on-dark bg-noir-950">
             <div className={`mx-auto max-w-[720px] pb-6 pt-5 ${GUTTER}`}>
               <div className="flex items-center gap-3 border-b border-line-on-dark">
                 <Icon
@@ -300,7 +300,7 @@ export function Header() {
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
                   placeholder="Search fragrances, brands…"
-                  className="flex-1 border-0 bg-transparent py-3 font-sans text-lg text-ivory-50 outline-none placeholder:text-text-on-dark-muted"
+                  className="min-w-0 flex-1 border-0 bg-transparent py-3 font-sans text-lg text-ivory-50 outline-none placeholder:text-text-on-dark-muted"
                   aria-label="Search fragrances and brands"
                 />
                 <button

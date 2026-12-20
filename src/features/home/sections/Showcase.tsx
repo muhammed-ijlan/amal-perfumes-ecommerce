@@ -91,7 +91,7 @@ export function ProductRail({
       </Reveal>
       <div
         className={[
-          "mt-8 grid grid-cols-[repeat(var(--cols,4),1fr)] max-tablet:grid-cols-3 max-mobile:grid-cols-2",
+          "mt-8 grid grid-cols-[repeat(var(--cols,4),minmax(0,1fr))] max-tablet:grid-cols-3 max-mobile:grid-cols-2",
           compact ? "gap-4" : "gap-x-6 gap-y-12",
         ].join(" ")}
         style={{ "--cols": cols } as CSSProperties}
@@ -116,7 +116,7 @@ export function PromoBanner({ src, alt, href }: { src: string; alt: string; href
           aria-label={alt}
           className="block w-full overflow-hidden rounded-sm border border-line bg-surface-sunken"
         >
-          <RemoteImage src={src} alt={alt} className="block w-full" />
+          <RemoteImage src={src} alt={alt} className="block aspect-[25/7] w-full object-contain" />
         </Link>
       </Reveal>
     </Container>
@@ -167,7 +167,7 @@ export function VisionBand() {
             <RemoteImage
               src={banners.vision}
               alt="Inside the Amal Perfumes store, Bengaluru"
-              className="block w-full"
+              className="block aspect-square w-full object-cover"
             />
           </div>
         </Reveal>

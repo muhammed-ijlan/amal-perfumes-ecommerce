@@ -74,8 +74,8 @@ export function HouseStories() {
           return (
             <Reveal key={house.handle} delay={(i % 2) * 110}>
               <article className="grid h-full grid-cols-[0.9fr_1.1fr] overflow-hidden rounded-sm border border-line bg-surface-card shadow-card max-mobile:grid-cols-1">
-                <div className="relative min-h-[260px] bg-surface-sunken max-mobile:min-h-[200px]">
-                  <RemoteImage src={house.hero} alt={`${house.name} — signature fragrance`} fill />
+                <div className="relative min-h-[260px] bg-white max-mobile:aspect-square">
+                  <RemoteImage src={house.hero} alt={`${house.name} — signature fragrance`} fill style={{ objectFit: "contain" }} />
                 </div>
                 <div className="flex flex-col gap-3 p-8">
                   <h3 className="text-2xl">{house.name}</h3>

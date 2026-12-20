@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { useCallback, useState, type CSSProperties } from "react";
 
 export interface RemoteImageProps {
   src: string;
@@ -47,12 +47,19 @@ export function RemoteImage({
 }: RemoteImageProps) {
   const [status, setStatus] = useState<"loading" | "loaded" | "error">("loading");
 
+  // Cached images can finish loading before React attaches the load handler.
+  const checkImage = useCallback((img: HTMLImageElement | null) => {
+    if (img?.complete) setStatus(img.naturalWidth ? "loaded" : "error");
+  }, []);
+
   const fillStyle: CSSProperties = fill
     ? { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }
     : {};
 
   return (
     <img
+      key={src}
+      ref={checkImage}
       src={src}
       alt={alt}
       loading={priority ? "eager" : "lazy"}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type CSSProperties } from "react";
+import { useMemo, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { Container } from "@/components/layout/Container";
 import { SectionHeader } from "@/components/layout/SectionHeader";
@@ -56,15 +56,36 @@ function DiscoverCard({ item, ratio = "3 / 4", labelSize = "var(--text-xl)" }: D
 
 /** Horizontal scroll-snap rail of scent-family cards. */
 export function FamilyExplorer() {
+  const rail = useRef<HTMLDivElement>(null);
+  const move = (direction: number) => {
+    const list = rail.current;
+    if (!list) return;
+    const step = (list.children[1] as HTMLElement)?.offsetLeft - (list.children[0] as HTMLElement)?.offsetLeft;
+    if (step) list.scrollBy({
+      left: direction * step,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+    });
+  };
   return (
     <section className="pt-24">
       <Container>
         <Reveal>
-          <SectionHeader eyebrow="Find Your Signature" title="Explore the Fragrance Families" align="left" />
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <SectionHeader eyebrow="Find Your Signature" title="Explore the Fragrance Families" align="left" />
+            <div className="flex gap-2">
+              {[-1, 1].map(direction => (
+                <button key={direction} type="button" onClick={() => move(direction)}
+                  aria-label={direction < 0 ? "Previous fragrance family" : "Next fragrance family"}
+                  className="grid size-11 place-items-center rounded-full border border-line-strong hover:border-gold-500">
+                  <span className={direction < 0 ? "rotate-180" : ""}><Icon name="arrowRight" size={18} /></span>
+                </button>
+              ))}
+            </div>
+          </div>
         </Reveal>
       </Container>
       <Reveal delay={120}>
-        <div className="hscroll mx-auto flex max-w-[1320px] gap-4 overflow-x-auto pb-2 pl-[clamp(1rem,4vw,3rem)] pr-[clamp(1rem,4vw,3rem)] pt-8 [scroll-snap-type:x_mandatory]">
+        <div ref={rail} className="hscroll mx-auto flex max-w-[1320px] gap-4 overflow-x-auto pb-2 pl-[clamp(1rem,4vw,3rem)] pr-[clamp(1rem,4vw,3rem)] pt-8 [scroll-snap-type:x_proximity] [scroll-padding-inline:clamp(1rem,4vw,3rem)]">
           {families.map((family) => (
             <div key={family.key} className="w-[240px] shrink-0 [scroll-snap-align:start]">
               <DiscoverCard item={family} />
