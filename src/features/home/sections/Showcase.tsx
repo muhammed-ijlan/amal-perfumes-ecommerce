@@ -19,18 +19,22 @@ import type { Product } from "@/types/catalog";
 
 const { videos, faq } = SITE_CONTENT;
 
-/** "Premium Fragrance Houses" — partner logo grid on noir. */
+/** "Premium Fragrance Houses" — centred partner directory. */
 export function BrandHouses() {
   const { brands } = useCatalog();
   return (
-    <section className="bg-surface-inverse">
-      <Container className="py-16">
+    <section id="fragrance-houses" className="scroll-mt-28 border-b border-[#e9dfce] bg-[#faf7f0]">
+      <Container className="py-16 max-mobile:py-10">
         <Reveal>
-          <SectionHeader eyebrow="Authorised Partners" title="Premium Fragrance Houses" inverse />
+          <SectionHeader eyebrow="Authorised Partners" title="Premium Fragrance Houses" />
         </Reveal>
-        <div className="mt-8 grid grid-cols-5 gap-2.5 max-tablet:grid-cols-3 max-mobile:grid-cols-2">
+        <div className="mt-9 flex flex-wrap justify-center gap-4 max-mobile:mt-6 max-mobile:gap-3">
           {brands.map((brand, i) => (
-            <Reveal key={brand.handle} delay={Math.min(i, 5) * 60}>
+            <Reveal
+              key={brand.handle}
+              className="min-w-0 w-[calc((100%-4rem)/5)] max-tablet:w-[calc((100%-2rem)/3)] max-mobile:w-[calc((100%-0.75rem)/2)]"
+              delay={Math.min(i, 5) * 60}
+            >
               <BrandTile brand={brand} />
             </Reveal>
           ))}

@@ -8,13 +8,13 @@ export interface BrandTileProps {
   className?: string;
 }
 
-/** Fragrance-house tile — partner logo on noir, gold hairline on hover. */
+/** Fragrance-house tile — original Shopify artwork on a light surface. */
 export function BrandTile({ brand, className }: BrandTileProps) {
   return (
     <Link
       href={ROUTES.collection(brand.handle)}
       className={[
-        "group flex h-[110px] w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-sm border border-line-on-dark bg-surface-inverse px-[18px] py-3 transition-colors duration-[280ms] ease-luxe hover:border-gold-500 hover:bg-surface-inverse-raised",
+        "group flex h-36 w-full flex-col items-center justify-center gap-2 rounded-lg border border-[#e8dfd1] bg-white px-3 py-4 shadow-[0_2px_6px_rgba(80,55,20,0.025)] transition duration-300 hover:border-gold-500 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold-500 motion-safe:hover:-translate-y-1 max-mobile:h-32",
         className,
       ]
         .filter(Boolean)
@@ -22,10 +22,11 @@ export function BrandTile({ brand, className }: BrandTileProps) {
     >
       <RemoteImage
         src={brand.logo}
-        alt={brand.name}
-        className="max-h-[54px] max-w-[80%] object-contain opacity-85 [filter:invert(1)_hue-rotate(180deg)] [mix-blend-mode:screen] transition-opacity duration-[280ms] ease-luxe group-hover:opacity-100"
+        alt=""
+        style={{ background: "transparent" }}
+        className="size-20 object-contain transition-transform duration-300 motion-safe:group-hover:scale-105 max-mobile:size-16"
       />
-      <span className="font-sans text-2xs tracking-caps uppercase text-text-on-dark-muted transition-colors duration-[280ms] ease-luxe group-hover:text-gold-300">
+      <span className="text-center font-sans text-[11px] font-medium uppercase leading-snug tracking-[0.13em] text-[#54412d] group-hover:text-[#835d22] max-mobile:text-[10px]">
         {brand.name}
       </span>
     </Link>
