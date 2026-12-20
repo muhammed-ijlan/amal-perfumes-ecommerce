@@ -7,6 +7,13 @@ import type { NextConfig } from "next";
  */
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  async redirects() {
+    return [
+      { source: "/collections/all", destination: "/shop", permanent: true },
+      { source: "/collections", destination: "/brands", permanent: true },
+      { source: "/pages/contact", destination: "/contact", permanent: true },
+    ];
+  },
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "cdn.shopify.com" },

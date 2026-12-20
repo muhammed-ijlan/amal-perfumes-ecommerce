@@ -1,20 +1,11 @@
-/**
- * Editorial site content — the parts of the storefront Shopify's Storefront
- * API has no equivalent for at all: store contact details, marketing
- * banners, scent-discovery facets, the layering guide, brand stories and
- * FAQ. This is genuine content, not mock/placeholder data standing in for
- * something Shopify could supply.
- *
- * Products and brands are never defined here — they come exclusively from
- * `src/lib/shopify/live-catalog.ts` (Storefront API). Layering/brand-story
- * product handles below are resolved against the live catalogue at render
- * time; a handle with no matching live product simply drops out.
- */
+/** Editorial defaults when no published Shopify override exists. */
 import type { Catalog } from "@/types/catalog";
 
 export const SITE_CONTENT = {
   store: {
     name: "Amal Perfumes",
+    formAction: "https://amalperfumes.com/contact",
+    codNotice: "The ₹199 partial COD confirmation fee is non-refundable for cancellations, refused deliveries and returns for customer-related reasons.",
     legalName: "Amal Oudh & Perfumes",
     logo: "https://amalperfumes.com/cdn/shop/files/Untitled_design_1.png?height=100&v=1770721998",
     instagram: "@amalperfumesin",
@@ -26,7 +17,7 @@ export const SITE_CONTENT = {
     designedBy: "I.Q.R.A. Digital Solutions",
     vision: "Amal Oudh & Perfumes is a leading provider of premium fragrances, specializing in authentic Oudh, Bakhoor, and luxurious perfumes. With a deep-rooted passion for traditional and contemporary scents, we offer a wide range of products that cater to our customers. Our commitment to quality and excellence ensures that each product embodies the essence of luxury, making us a trusted name in the fragrance industry.",
     valueProps: ["Premium Fragrances", "Customer Satisfaction", "Authentic Brands", "Authorised Partners"],
-    whyChoose: ["Long Lasting", "Original Brands", "Pan India Delivery", "Scent for every occasion", "COD Available", "Skin-Friendly"],
+    whyChoose: ["Long Lasting", "Original Brands", "Pan India Delivery", "Scent for every occasion", "Partial COD Available", "Skin-Friendly"],
     newsletter: { title: "Join our email list", sub: "Get exclusive deals and early access to new products." },
     policies: [
       { label: "Contact Us", url: "https://amalperfumes.com/pages/contact", internal: "contact" },
@@ -39,8 +30,8 @@ export const SITE_CONTENT = {
   },
 
   banners: {
-    heroDesktop: "https://amalperfumes.com/cdn/shop/files/image_8fe296ff.png?v=1777443789&width=2000",
-    heroMobile: "https://amalperfumes.com/cdn/shop/files/mob_banner_3.png?v=1777445905&width=1000",
+    heroDesktop: "https://amalperfumes.com/cdn/shop/files/8888_1.png?v=1785939991&width=2000",
+    heroMobile: "https://amalperfumes.com/cdn/shop/files/33333.png?v=1785937786&width=1000",
     ahmedAlMaghribi: "https://amalperfumes.com/cdn/shop/files/ahmed_al_maghribi_1_1.webp?v=1777444701&width=2000",
     rasasiLattafa: "https://amalperfumes.com/cdn/shop/files/rasasilataafala.webp?v=1770898743&width=2000",
     oudLavender: "https://amalperfumes.com/cdn/shop/files/Artboard2_41dfa3e4-fdac-4cee-a3cf-3b6acfb3887a.jpg?v=1771569636&width=2000",

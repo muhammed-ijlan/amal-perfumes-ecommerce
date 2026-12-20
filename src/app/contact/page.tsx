@@ -4,7 +4,7 @@ import { ContactView } from "@/features/contact/ContactView";
 export const metadata: Metadata = {
   title: "Contact Us",
   description:
-    "Reach Amal Perfumes — store address in Bengaluru, WhatsApp, email and Instagram. COD and pan-India delivery.",
+    "Reach Amal Perfumes — store address in Bengaluru, WhatsApp, email and Instagram. partial COD and pan-India delivery.",
 };
 
 export default function ContactPage() {

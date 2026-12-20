@@ -1,3 +1,4 @@
+import { accountsEnabled } from "@/lib/shopify/oidc";
 import { NextResponse, type NextRequest } from "next/server";
 import { CUSTOMER_ACCOUNT_CLIENT_ID, REDIRECT_URI, getOidcConfig, verifyIdToken } from "@/lib/shopify/oidc";
 import { consumeOAuthChallengeCookies, setTokenCookies } from "@/lib/shopify/session";
@@ -14,6 +15,7 @@ interface TokenResponse {
 
 /** Shopify redirects here after the shopper completes hosted sign-in (OTP). */
 export async function GET(request: NextRequest) {
+  if (!accountsEnabled) return NextResponse.json({ error: "Customer sign-in requires Shopify account configuration." }, { status: 503 });
   const code = request.nextUrl.searchParams.get("code");
   const state = request.nextUrl.searchParams.get("state");
   const { state: expectedState, verifier } = await consumeOAuthChallengeCookies();

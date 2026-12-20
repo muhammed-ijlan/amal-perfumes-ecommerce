@@ -12,6 +12,7 @@ const CART_FRAGMENT = `#graphql
     id
     checkoutUrl
     totalQuantity
+    discountCodes { code applicable }
     cost {
       subtotalAmount {
         amount
@@ -115,6 +116,7 @@ interface RawCart {
   id: string;
   checkoutUrl: string;
   totalQuantity: number;
+  discountCodes: { code: string; applicable: boolean }[];
   cost: { subtotalAmount: { amount: string; currencyCode: string } };
   lines: {
     edges: {
@@ -142,6 +144,7 @@ export interface CartSnapshot {
   id: string;
   checkoutUrl: string;
   totalQuantity: number;
+  discountCodes: { code: string; applicable: boolean }[];
   subtotal: number;
   lines: CartLineSnapshot[];
 }
@@ -152,6 +155,7 @@ function normalize(cart: RawCart | null): CartSnapshot | null {
     id: cart.id,
     checkoutUrl: cart.checkoutUrl,
     totalQuantity: cart.totalQuantity,
+    discountCodes: cart.discountCodes,
     subtotal: Number(cart.cost.subtotalAmount.amount),
     lines: cart.lines.edges.map(({ node }) => ({
       lineId: node.id,
@@ -184,6 +188,17 @@ async function runCartMutation(
   const cart = normalize(payload.cart);
   if (!cart) throw new Error("Cart mutation returned no cart");
   return cart;
+}
+
+export function updateDiscounts(cartId: string, codes: string[]) {
+  const query = `${CART_FRAGMENT}
+    mutation Discounts($cartId: ID!, $codes: [String!]!) {
+      cartDiscountCodesUpdate(cartId: $cartId, discountCodes: $codes) {
+        cart { ...CartFields }
+        userErrors { field message }
+      }
+    }`;
+  return runCartMutation(query, "cartDiscountCodesUpdate", { cartId, codes });
 }
 
 export function createCart(variantId: string, qty: number): Promise<CartSnapshot> {

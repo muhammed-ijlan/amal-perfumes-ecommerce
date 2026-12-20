@@ -21,6 +21,7 @@ export interface Product {
   brand: string;
   /** Shopify ProductVariant GID of the default variant — the id the Cart API needs. */
   variantId?: string;
+  variants?: { id: string; title: string; price: number; compareAt: number | null; available: boolean; image?: string }[];
   price: number;
   /** Struck-through "was" price. `null` / absent ⇒ not on sale. */
   compareAt?: number | null;
@@ -118,6 +119,11 @@ export interface NewsletterCopy {
 }
 
 export interface StoreInfo {
+  announcement?: string;
+  formAction: string;
+  codNotice: string;
+  heroHeading?: string;
+  heroDescription?: string;
   name: string;
   legalName: string;
   logo: string;
@@ -168,7 +174,7 @@ export interface CartLine {
   product: Product;
   qty: number;
   /** Shopify CartLine GID — present once the line exists on the Shopify cart. */
-  lineId?: string;
+  lineId: string;
   /** This line's total from Shopify (already qty-multiplied, after cart discounts). */
   lineTotal?: number;
 }

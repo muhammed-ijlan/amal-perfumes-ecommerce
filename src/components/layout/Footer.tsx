@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -17,13 +17,6 @@ const COL_TITLE = "mb-4 font-sans text-2xs font-medium tracking-caps uppercase t
 export function Footer() {
   const { store, brands } = useCatalog();
   const [email, setEmail] = useState("");
-  const [joined, setJoined] = useState(false);
-
-  const onSubscribe = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (email) setJoined(true);
-  };
-
   return (
     <footer className="bg-surface-inverse text-text-on-dark">
       <div className="border-b border-line-on-dark">
@@ -34,16 +27,16 @@ export function Footer() {
             <h2 className="text-2xl text-ivory-50">{store.newsletter.title}</h2>
             <p className="mt-2 text-sm text-text-on-dark-muted">{store.newsletter.sub}</p>
           </div>
-          {joined ? (
-            <p className="font-display text-xl text-gold-300">Thank you — you&apos;re on the list.</p>
-          ) : (
-            <form className="flex flex-wrap items-end gap-4" onSubmit={onSubscribe}>
+            <form className="flex flex-wrap items-end gap-4" method="post" action={store.formAction}>
+              <input type="hidden" name="form_type" value="customer" />
+              <input type="hidden" name="utf8" value="✓" />
+              <input type="hidden" name="contact[tags]" value="newsletter" />
               <Input
                 label="Email"
                 inverse
                 type="email"
                 required
-                value={email}
+                name="contact[email]" value={email}
                 onChange={setEmail}
                 placeholder="you@example.com"
               />
@@ -51,7 +44,6 @@ export function Footer() {
                 Subscribe
               </Button>
             </form>
-          )}
         </div>
       </div>
 

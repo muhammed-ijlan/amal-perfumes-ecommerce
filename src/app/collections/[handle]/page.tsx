@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getBrandByHandle, productsByBrand } from "@/lib/selectors";
-import { getLiveCatalog } from "@/lib/shopify/live-catalog";
+import { FEATURED, collectionItems, getFeatured, getLiveCatalog } from "@/lib/shopify/live-catalog";
 import { CollectionView } from "@/features/collection/CollectionView";
 
 interface PageProps {
@@ -16,6 +16,7 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { handle } = await params;
+  if (FEATURED.has(handle)) return { title: (await getFeatured(handle))?.title };
   const brand = getBrandByHandle(await getLiveCatalog(), handle);
   if (!brand) return {};
   return {
@@ -27,6 +28,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function CollectionPage({ params }: PageProps) {
   const { handle } = await params;
   const catalog = await getLiveCatalog();
+  if (FEATURED.has(handle)) {
+    const collection = await collectionItems(handle, catalog);
+    if (!collection) notFound();
+    return <CollectionView crumb="Collections" {...collection} />;
+  }
   const brand = getBrandByHandle(catalog, handle);
   if (!brand) notFound();
 

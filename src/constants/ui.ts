@@ -39,7 +39,7 @@ export const PDP_DELIVERY_STEPS: ReadonlyArray<{ icon: IconName; label: string }
 
 /** PDP reassurance row beneath the buy box. */
 export const PDP_REASSURANCE: ReadonlyArray<{ icon: IconName; label: string }> = [
-  { icon: "chat", label: "Cash On Delivery" },
+  { icon: "chat", label: "Partial COD" },
   { icon: "shieldCheck", label: "Secure Payments" },
   { icon: "star", label: "Exclusive Blends" },
   { icon: "truck", label: "Pan-India Delivery" },
@@ -47,6 +47,6 @@ export const PDP_REASSURANCE: ReadonlyArray<{ icon: IconName; label: string }> =
 
 /** Sticky announcement bar copy (full vs. mobile-compact). */
 export const ANNOUNCEMENT = {
-  full: "100% Genuine & Authentic · Authorised Partners · COD Available · Pan-India Delivery",
-  compact: "100% Genuine · COD Available · Pan-India Delivery",
+  full: "Pan-India Delivery · Partial COD requires advance payment",
+  compact: "Partial COD · Advance required",
 } as const;

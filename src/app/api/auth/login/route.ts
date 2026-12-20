@@ -1,3 +1,4 @@
+import { accountsEnabled } from "@/lib/shopify/oidc";
 import { NextResponse } from "next/server";
 import {
   CUSTOMER_ACCOUNT_CLIENT_ID,
@@ -13,6 +14,7 @@ import { setOAuthChallengeCookies } from "@/lib/shopify/session";
 /** Starts sign-in: sends the shopper to Shopify's hosted login (email OTP,
  *  same flow as the live storefront) and comes back to /api/auth/callback. */
 export async function GET() {
+  if (!accountsEnabled) return NextResponse.redirect("https://shopify.com/98299216186/account");
   const config = await getOidcConfig();
   const state = generateRandomToken();
   const verifier = generateCodeVerifier();

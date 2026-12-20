@@ -23,9 +23,12 @@ export interface CartContextValue {
   checkoutUrl?: string;
   /** True while a cart mutation is in flight. */
   pending: boolean;
+  error?: string;
+  discountCodes: CartSnapshot["discountCodes"];
+  setCodes: (codes: string[]) => void;
   add: (product: Product, qty?: number) => void;
-  setQty: (handle: string, qty: number) => void;
-  remove: (handle: string) => void;
+  setQty: (lineId: string, qty: number) => void;
+  remove: (lineId: string) => void;
   open: () => void;
   close: () => void;
 }
@@ -48,6 +51,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const catalog = useCatalog();
   const [cart, setCart] = useState<CartSnapshot | null>(null);
   const [isOpen, setIsOpen] = useState(false);
+  const [error, setError] = useState<string>();
   const [pending, setPending] = useState(false);
   // Guards against out-of-order responses (e.g. rapid qty clicks) — only the
   // latest request's snapshot is applied.
@@ -74,10 +78,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
     if (!storedId) return;
 
-    fetch(`/api/cart?id=${encodeURIComponent(storedId)}`)
+    const initialSequence = seqRef.current;
+    fetch("/api/cart", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "read", cartId: storedId }),
+    })
       .then((res) => res.json() as Promise<CartApiResponse>)
       .then(({ cart: snapshot }) => {
-        if (!cancelled) applyCart(snapshot ?? null);
+        if (!cancelled && initialSequence === seqRef.current && snapshot !== undefined) applyCart(snapshot);
       })
       .catch(() => {
         /* network hiccup — keep the id, retry next mount */
@@ -90,6 +99,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const mutate = useCallback(
     async (body: Record<string, unknown>) => {
       const seq = ++seqRef.current;
+      setError(undefined);
       setPending(true);
       try {
         const res = await fetch("/api/cart", {
@@ -101,6 +111,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         if (payload.error) throw new Error(payload.error);
         if (seq === seqRef.current && payload.cart !== undefined) applyCart(payload.cart);
       } catch (error) {
+        if (seq === seqRef.current) setError("Shopify could not update your cart. Please try again.");
         console.error("[cart]", error);
       } finally {
         if (seq === seqRef.current) setPending(false);
@@ -122,8 +133,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
   );
 
   const setQty = useCallback(
-    (handle: string, qty: number) => {
-      const line = cart?.lines.find((l) => l.handle === handle);
+    (lineId: string, qty: number) => {
+      const line = cart?.lines.find((l) => l.lineId === lineId);
       if (!cart || !line) return;
       void mutate({ action: "update", cartId: cart.id, lineId: line.lineId, qty });
     },
@@ -131,8 +142,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
   );
 
   const remove = useCallback(
-    (handle: string) => {
-      const line = cart?.lines.find((l) => l.handle === handle);
+    (lineId: string) => {
+      const line = cart?.lines.find((l) => l.lineId === lineId);
       if (!cart || !line) return;
       void mutate({ action: "remove", cartId: cart.id, lineId: line.lineId });
     },
@@ -158,7 +169,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
           price: line.qty ? line.lineTotal / line.qty : 0,
           img: null,
         } satisfies Product);
-      return { product, qty: line.qty, lineId: line.lineId, lineTotal: line.lineTotal };
+      const variant = product.variants?.find(v => v.id === line.variantId);
+      const display = variant && variant.title !== "Default Title"
+        ? { ...product, title: product.title + " · " + variant.title, img: variant.image ?? product.img }
+        : product;
+      return { product: display, qty: line.qty, lineId: line.lineId, lineTotal: line.lineTotal };
     });
   }, [cart, catalog]);
 
@@ -172,6 +187,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
       subtotal,
       isOpen,
       checkoutUrl: cart?.checkoutUrl,
+      discountCodes: cart?.discountCodes ?? [],
+      error,
+      setCodes: codes => { if (cart) void mutate({ action: "discount", cartId: cart.id, codes }); },
       pending,
       add,
       setQty,
@@ -179,7 +197,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       open,
       close,
     }),
-    [lines, count, subtotal, isOpen, cart?.checkoutUrl, pending, add, setQty, remove, open, close],
+    [lines, count, subtotal, isOpen, cart, error, mutate, pending, add, setQty, remove, open, close],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
