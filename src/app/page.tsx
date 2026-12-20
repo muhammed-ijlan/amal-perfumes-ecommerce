@@ -1,14 +1,18 @@
 import { HomeView } from "@/features/home/HomeView";
-import { getHomeRail } from "@/lib/shopify/live-catalog";
-
-const RAIL_SIZE = 8;
+import { collectionItems, getHomeRail, getLiveCatalog } from "@/lib/shopify/live-catalog";
+import type { ProductSortKey } from "@/lib/shopify/types";
 
 export default async function HomePage() {
+  const catalog = await getLiveCatalog();
+  async function rail(handle: string, sortKey: ProductSortKey, first = 8) {
+    const featured = await collectionItems(handle, catalog).catch(() => null);
+    return featured ? featured.products.slice(0, first)
+      : getHomeRail({ sortKey, reverse: sortKey !== "BEST_SELLING", first });
+  }
   const [bestSellers, trending, exclusive] = await Promise.all([
-    getHomeRail({ sortKey: "BEST_SELLING", reverse: false, first: RAIL_SIZE }),
-    getHomeRail({ sortKey: "CREATED_AT", reverse: true, first: RAIL_SIZE }),
-    getHomeRail({ sortKey: "PRICE", reverse: true, first: 6 }),
+    rail("best-sellers", "BEST_SELLING"),
+    rail("trending-fragrances", "CREATED_AT"),
+    rail("exclusive-scents", "PRICE", 6),
   ]);
-
   return <HomeView bestSellers={bestSellers} trending={trending} exclusive={exclusive} />;
 }

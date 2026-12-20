@@ -21,14 +21,18 @@ import { useCart } from "@/features/cart/CartProvider";
 import type { Product } from "@/types/catalog";
 
 /** Product page (PDP) — gallery, buy box, specs, fragrance story, FAQ, more-from-brand. */
-export function ProductView({ product }: { product: Product }) {
+export function ProductView({ product: base }: { product: Product }) {
+  const [id, select] = useState(base.variantId);
+  const variant = base.variants?.find(v => v.id === id);
+  const product = variant ? { ...base, variantId: variant.id, price: variant.price,
+    compareAt: variant.compareAt, soldOut: !variant.available, img: variant.image ?? base.img } : base;
   const { add } = useCart();
   const catalog = useCatalog();
   const images = useMemo(
     () =>
       product.gallery ??
       [product.img, product.imgAlt].filter((src): src is string => Boolean(src)),
-    [product],
+    [product.gallery, product.img, product.imgAlt],
   );
 
   const [activeImg, setActiveImg] = useState(0);
@@ -104,6 +108,19 @@ export function ProductView({ product }: { product: Product }) {
             ) : null}
           </div>
 
+          {base.variants && base.variants.length > 1 && (
+            <label className="flex flex-col gap-2">Choose an option
+              <select className="border border-line bg-surface-page p-3" value={product.variantId}
+                onChange={e => {
+                  select(e.target.value);
+                  setQty(1);
+                  const image = base.variants?.find(v => v.id === e.target.value)?.image;
+                  setActiveImg(image ? Math.max(0, images.indexOf(image)) : 0);
+                }}>
+                {base.variants.map(v => <option key={v.id} value={v.id}>{v.title}{v.available ? "" : " — Sold out"}</option>)}
+              </select>
+            </label>
+          )}
           <Price amount={product.price} compareAt={product.compareAt} size="lg" />
 
           {product.tags ? (
@@ -126,6 +143,7 @@ export function ProductView({ product }: { product: Product }) {
               {product.soldOut ? "Sold Out" : "Add to Cart"}
             </Button>
           </div>
+          <p className="text-sm text-text-muted">{catalog.store.codNotice}</p>
           <Button
             variant="outline"
             size="lg"
@@ -133,7 +151,7 @@ export function ProductView({ product }: { product: Product }) {
             disabled={product.soldOut}
             onClick={() => add(product, qty)}
           >
-            Buy It Now
+            Review in Cart
           </Button>
 
           <div className="grid grid-cols-[1fr_auto_1fr_auto_1fr] items-center gap-1.5 rounded-sm border border-line bg-surface-sunken px-[14px] py-4">

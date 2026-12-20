@@ -1,17 +1,20 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { QuantityStepper } from "@/components/ui/QuantityStepper";
 import { RemoteImage } from "@/components/media/RemoteImage";
 import { formatINR } from "@/lib/format";
+import { useCatalog } from "@/data/catalog-context";
 import { useCart } from "./CartProvider";
 
 /** Slide-over cart — lines, qty steppers, subtotal; checkout hands off to
  *  Shopify's hosted checkout (the cart itself lives at Shopify). */
 export function CartDrawer() {
-  const { lines, count, subtotal, isOpen, checkoutUrl, pending, setQty, remove, close } = useCart();
+  const { store } = useCatalog();
+  const [code, setCode] = useState("");
+  const { discountCodes, setCodes, error, lines, count, subtotal, isOpen, checkoutUrl, pending, setQty, remove, close } = useCart();
 
   // Lock body scroll + close on Escape while open.
   useEffect(() => {
@@ -65,6 +68,7 @@ export function CartDrawer() {
           </button>
         </header>
 
+        {error && <p role="alert" className="px-6 py-2 text-sm">{error}</p>}
         {lines.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-[18px] p-8 text-center">
             <Icon name="bag" size={32} className={pending ? "text-gold-500" : "text-text-faint"} />
@@ -82,7 +86,7 @@ export function CartDrawer() {
               aria-busy={pending}
             >
               {lines.map((line) => (
-                <div key={line.product.handle} className="flex gap-4 border-b border-line py-[18px]">
+                <div key={line.lineId} className="flex gap-4 border-b border-line py-[18px]">
                   <div className="relative grid h-[88px] w-[72px] flex-shrink-0 place-items-center overflow-hidden rounded-xs border border-line bg-surface-sunken">
                     {line.product.img ? (
                       <RemoteImage src={line.product.img} alt="" fill />
@@ -105,13 +109,13 @@ export function CartDrawer() {
                     <div className="mt-1 flex items-center justify-between">
                       <QuantityStepper
                         value={line.qty}
-                        onChange={(value) => setQty(line.product.handle, value)}
+                        onChange={(value) => setQty(line.lineId, value)}
                         className="origin-left scale-[0.85]"
                       />
                       <button
                         type="button"
                         className="border-b border-line bg-transparent px-0 py-1 font-sans text-2xs tracking-wide uppercase text-text-faint cursor-pointer"
-                        onClick={() => remove(line.product.handle)}
+                        onClick={() => remove(line.lineId)}
                       >
                         Remove
                       </button>
@@ -121,13 +125,32 @@ export function CartDrawer() {
               ))}
             </div>
 
-            <div className="flex flex-col gap-3.5 border-t border-line bg-surface-page px-6 pb-6 pt-5">
+            <div className="flex flex-col gap-3.5 border-t border-line bg-surface-page px-6 pb-6 pt-5 max-h-[55dvh] overflow-y-auto">
+              <form className="flex gap-2" onSubmit={event => {
+                event.preventDefault();
+                if (!code.trim() || pending) return;
+                setCodes([...new Set([...discountCodes.map(c => c.code), code.trim()])]);
+                setCode("");
+              }}>
+                <input aria-label="Discount code" placeholder="Discount code" maxLength={255}
+                  className="min-w-0 flex-1 border-b border-line bg-transparent text-sm"
+                  value={code} onChange={event => setCode(event.target.value)} />
+                <Button type="submit" disabled={pending || !code.trim()}>Apply</Button>
+              </form>
+              <div aria-live="polite">
+                {discountCodes.map(d => <div className="flex justify-between text-sm" key={d.code}>
+                  <span>{d.code} · {d.applicable ? "Applied" : "Not applicable"}</span>
+                  <button disabled={pending} onClick={() => setCodes(discountCodes.filter(c => c.code !== d.code).map(c => c.code))}>Remove</button>
+                </div>)}
+              </div>
               <div className="flex items-baseline justify-between">
                 <span className="font-sans text-xs tracking-caps uppercase text-text-muted">Subtotal</span>
                 <span className="font-display text-2xl text-text-display">{formatINR(subtotal)}</span>
               </div>
               <p className="font-sans text-2xs text-text-faint">
-                Shipping, taxes and discount codes calculated at Shopify checkout. COD available.
+                Shipping and final totals are confirmed at checkout.
+              </p>
+              <p className="text-xs leading-relaxed text-text-body">{store.codNotice}
               </p>
               <Button
                 size="lg"

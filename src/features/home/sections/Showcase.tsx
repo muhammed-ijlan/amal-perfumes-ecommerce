@@ -17,7 +17,7 @@ import { ROUTES } from "@/constants/routes";
 import { TRUST_STRIP, WHY_CHOOSE_ICONS } from "@/constants/ui";
 import type { Product } from "@/types/catalog";
 
-const { store, videos, banners, faq } = SITE_CONTENT;
+const { videos, faq } = SITE_CONTENT;
 
 /** "Premium Fragrance Houses" — partner logo grid on noir. */
 export function BrandHouses() {
@@ -153,6 +153,7 @@ export function ProductFilms() {
 
 /** Vision editorial band — store photo + brand mission. */
 export function VisionBand() {
+  const { store, banners } = useCatalog();
   const visionLede = store.vision.split(". ").slice(0, 2).join(". ") + ".";
   return (
     <section className="mt-24 bg-surface-inverse">
@@ -218,6 +219,7 @@ export function FaqBand() {
 
 /** "Why Choose Amal Perfumes" — six trust badges. */
 export function WhyChoose() {
+  const { store } = useCatalog();
   return (
     <Container as="section" className="py-24">
       <Reveal>

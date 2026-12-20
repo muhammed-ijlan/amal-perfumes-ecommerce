@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import {
   addCartLine,
+  updateDiscounts,
   createCart,
   getCart,
   removeCartLine,
@@ -11,18 +12,9 @@ import {
 /** Server bridge to Shopify's Cart API — the private Storefront token never
  *  reaches the browser; CartProvider talks to this route instead. */
 
-export async function GET(request: NextRequest) {
-  const id = request.nextUrl.searchParams.get("id");
-  if (!id) return NextResponse.json({ cart: null });
-  try {
-    return NextResponse.json({ cart: await getCart(id) });
-  } catch (error) {
-    return NextResponse.json({ error: message(error) }, { status: 500 });
-  }
-}
-
 interface CartActionBody {
-  action: "add" | "update" | "remove";
+  action: "read" | "add" | "update" | "remove" | "discount";
+  codes?: string[];
   cartId?: string;
   variantId?: string;
   lineId?: string;
@@ -37,9 +29,23 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
+  if (!body || typeof body !== "object") return badRequest("Invalid cart request");
+  if (body.qty !== undefined && (!Number.isSafeInteger(body.qty) || body.qty < 1))
+    return badRequest("Quantity must be a positive integer");
+
   try {
     let cart: CartSnapshot;
     switch (body.action) {
+      case "read":
+        if (!body.cartId) return badRequest("Missing cart ID");
+        return NextResponse.json({ cart: await getCart(body.cartId) });
+      case "discount": {
+        if (!body.cartId || !Array.isArray(body.codes) || body.codes.length > 250 ||
+          body.codes.some(c => typeof c !== "string" || !c.trim() || c.length > 255))
+          return badRequest("Invalid discount codes");
+        cart = await updateDiscounts(body.cartId, body.codes);
+        break;
+      }
       case "add": {
         if (!body.variantId) return badRequest("variantId is required");
         const qty = body.qty ?? 1;
@@ -64,10 +70,9 @@ export async function POST(request: NextRequest) {
         return badRequest("Unknown action");
     }
     return NextResponse.json({ cart });
-  } catch (error) {
-    return NextResponse.json({ error: message(error) }, { status: 500 });
+  } catch {
+    return NextResponse.json({ error: "Unable to update cart" }, { status: 500 });
   }
 }
 
 const badRequest = (error: string) => NextResponse.json({ error }, { status: 400 });
-const message = (error: unknown) => (error instanceof Error ? error.message : String(error));

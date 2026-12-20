@@ -39,7 +39,7 @@ export async function generateMetadata(): Promise<Metadata> {
       template: `%s · ${store.name}`,
     },
     description:
-      "Authentic Oudh, attar and Eau de Parfum from premium Middle-Eastern houses — 100% genuine, authorised partners, COD and pan-India delivery.",
+      "Authentic Oudh, attar and Eau de Parfum from premium Middle-Eastern houses — 100% genuine, authorised partners, partial COD and pan-India delivery.",
     keywords: [
       "Amal Perfumes",
       "Arabian perfume",

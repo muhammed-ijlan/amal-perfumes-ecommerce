@@ -1,7 +1,9 @@
 "use client";
 
+import { useCatalog } from "@/data/catalog-context";
+
 import { useCart } from "@/features/cart/CartProvider";
-import { SITE_CONTENT } from "@/data/site-content";
+
 import { ROUTES } from "@/constants/routes";
 import { Hero } from "./sections/Hero";
 import {
@@ -19,7 +21,7 @@ import { HouseStories, ImmersiveCTA, LayeringGuide } from "./sections/Editorial"
 import { OudChapters, ScrollStory } from "./sections/ScrollStory";
 import type { Product } from "@/types/catalog";
 
-const { banners } = SITE_CONTENT;
+
 
 export interface HomeViewProps {
   /** Live Shopify BEST_SELLING sort. */
@@ -35,6 +37,7 @@ export interface HomeViewProps {
  * animations, scent-discovery bands, pinned story sections and an SEO FAQ band.
  */
 export function HomeView({ bestSellers, trending, exclusive }: HomeViewProps) {
+  const { banners } = useCatalog();
   const { add } = useCart();
 
   return (
@@ -43,6 +46,7 @@ export function HomeView({ bestSellers, trending, exclusive }: HomeViewProps) {
       <BrandHouses />
       <TrustStrip />
 
+      <div id="best-sellers" className="scroll-mt-28" />
       <ProductRail
         eyebrow="The Collection"
         title="Explore Our Best Sellers"

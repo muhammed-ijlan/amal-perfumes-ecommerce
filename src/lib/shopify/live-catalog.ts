@@ -1,9 +1,10 @@
+import { getEditorial } from "./editorial";
 import "server-only";
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { SITE_CONTENT } from "@/data/site-content";
 import type { Brand, Catalog, Product } from "@/types/catalog";
-import { shopifyClient } from "./client";
+import { publicPreview, shopifyClient } from "./client";
 import { COLLECTIONS_QUERY, PRODUCTS_BY_SORT_QUERY, PRODUCTS_QUERY, SHOP_INFO_QUERY } from "./queries";
 import { parseFragranceNotes, parseFragranceProfile, parseWhenToWear } from "./metafield-parsers";
 import type {
@@ -17,25 +18,28 @@ import type {
   ShopifyShopInfoResponse,
 } from "./types";
 
-/**
- * Live catalogue assembly.
- *
- * Products, brands (every product collection in the store), stock, imagery,
- * fragrance notes/profile/tagline/wear-guidance (via this store's own
- * `custom.*` product metafields), shop identity and policy links all come
- * from the Storefront API — nothing static is merged into them, and a fetch
- * failure returns an *empty* commerce catalogue rather than substituting
- * stale/fake data.
- *
- * The remaining static fields (store address/WhatsApp/Instagram,
- * moods/families/occasions, layering guide, brand stories, FAQ, homepage
- * banners) have no Storefront API source at all — no metafield covers them
- * either — they're genuine editorial content, not mock data standing in for
- * something Shopify could supply.
- */
+/** Shopify commerce data plus optional editorial overrides and local defaults. */
+const PAGE_SIZE = 40;
+const MAX_PAGES = 25;
+export const FEATURED = new Set(["new-arrivals", "best-sellers", "trending-fragrances", "exclusive-scents"]);
 
-const PAGE_SIZE = 100;
-const MAX_PAGES = 10;
+export const getFeatured = unstable_cache(async (handle: string) => {
+  const { data, errors } = await shopifyClient.request<{
+    collection: { title: string; products: { nodes: { handle: string }[] } } | null;
+  }>(`query Featured($handle: String!) {
+    collection(handle: $handle) { title products(first: 250, sortKey: COLLECTION_DEFAULT) { nodes { handle } } }
+  }`, { variables: { handle } });
+  if (!data || errors) throw new Error("Failed to read collection " + handle);
+  return data.collection;
+}, ["featured-collection"], { revalidate: 300, tags: ["shopify-catalog"] });
+
+export async function collectionItems(handle: string, catalog: Catalog) {
+  const collection = await getFeatured(handle);
+  if (!collection) return null;
+  const byHandle = new Map(catalog.products.map(p => [p.handle, p]));
+  return { title: collection.title, products: collection.products.nodes
+    .map(p => byHandle.get(p.handle)).filter((p): p is Product => Boolean(p)) };
+}
 const REVALIDATE_SECONDS = 300;
 
 async function fetchProductsPage(after: string | null): Promise<ShopifyProductsResponse> {
@@ -84,8 +88,14 @@ function toProduct(node: ShopifyProductNode, brandByCollectionHandle: ReadonlyMa
       .map((edge) => brandByCollectionHandle.get(edge.node.handle))
       .find((b): b is Brand => Boolean(b))?.name ?? node.vendor;
 
-  const price = Number(node.priceRange.minVariantPrice.amount);
-  const compareAtRaw = node.compareAtPriceRange?.maxVariantPrice.amount;
+  const variants = node.variants.edges.map(({ node: v }) => ({
+    id: v.id, title: v.title, available: v.availableForSale,
+    price: Number(v.price.amount), compareAt: v.compareAtPrice ? Number(v.compareAtPrice.amount) : null,
+    image: v.image?.url,
+  }));
+  const selected = variants.find(v => v.available) ?? variants[0];
+  const price = selected?.price ?? Number(node.priceRange.minVariantPrice.amount);
+  const compareAtRaw = selected?.compareAt;
   const compareAt = compareAtRaw && Number(compareAtRaw) > price ? Number(compareAtRaw) : null;
 
   const liveImages = node.images.edges.map((edge) => edge.node.url);
@@ -94,7 +104,7 @@ function toProduct(node: ShopifyProductNode, brandByCollectionHandle: ReadonlyMa
   const gallery = liveImages.length > 1 ? liveImages : undefined;
 
   const mf = new Map(
-    node.metafields.filter((m): m is ShopifyMetafield => m !== null).map((m) => [m.key, m]),
+    (node.metafields ?? []).filter((m): m is ShopifyMetafield => m !== null).map((m) => [m.key, m]),
   );
   const text = (key: string) => mf.get(key)?.value;
   const image = (key: string) => mf.get(key)?.reference?.image.url;
@@ -103,10 +113,11 @@ function toProduct(node: ShopifyProductNode, brandByCollectionHandle: ReadonlyMa
     handle: node.handle,
     title: node.title,
     brand,
-    variantId: node.variants.edges[0]?.node.id,
+    variants,
+    variantId: selected?.id,
     price,
     compareAt,
-    soldOut: !node.availableForSale,
+    soldOut: !selected?.available,
     img,
     imgAlt,
     gallery,
@@ -124,7 +135,7 @@ function toProduct(node: ShopifyProductNode, brandByCollectionHandle: ReadonlyMa
   };
 }
 
-/** Every product collection in the store, treated as a brand — no static
+/** Exclude merchandising collections from the brand directory — no static
  *  handle list. Collection title is whitespace-normalised only (fixes real
  *  data-entry typos like double spaces); never renamed or overridden. */
 async function getBrandLookup(): Promise<{
@@ -132,7 +143,7 @@ async function getBrandLookup(): Promise<{
   brandByCollectionHandle: ReadonlyMap<string, Brand>;
 }> {
   const collectionNodes = await fetchCollections();
-  const brands: Brand[] = collectionNodes.map((c) => ({
+  const brands: Brand[] = collectionNodes.filter(c => !FEATURED.has(c.handle)).map((c) => ({
     handle: c.handle,
     name: c.title.replace(/\s+/g, " ").trim(),
     logo: c.image?.url ?? "",
@@ -141,38 +152,32 @@ async function getBrandLookup(): Promise<{
 }
 
 async function assembleLiveCatalog(): Promise<Catalog> {
-  const [productNodes, { brands, brandByCollectionHandle }, shop] = await Promise.all([
+  const [productNodes, { brands, brandByCollectionHandle }, shop, editorial] = await Promise.all([
     fetchAllProducts(),
     getBrandLookup(),
     fetchShop(),
+    getEditorial(),
   ]);
 
-  // Store identity and policy links from the API; static content fills only
-  // the fields the API has no source for (address, WhatsApp, Instagram, ...).
-  const livePolicyUrl: Record<string, string | undefined> = {
-    "Privacy Policy": shop.privacyPolicy?.url,
-    "Terms & Conditions": shop.termsOfService?.url,
-    "Refund & Return Policy": shop.refundPolicy?.url,
-    "Shipping Policy": shop.shippingPolicy?.url,
-  };
+  // The live store uses custom /pages/* policies instead of checkout policy URLs.
   const store: Catalog["store"] = {
-    ...SITE_CONTENT.store,
-    name: shop.name || SITE_CONTENT.store.name,
-    logo: shop.brand?.logo?.image?.url ?? SITE_CONTENT.store.logo,
-    policies: SITE_CONTENT.store.policies.map((policy) => {
-      const url = livePolicyUrl[policy.label];
-      return url ? { ...policy, url } : policy;
-    }),
+    ...editorial.store,
+    formAction: new URL("/contact", process.env.SHOPIFY_ONLINE_STORE_URL || shop.primaryDomain.url).href,
+    policies: editorial.store.policies.map(p => ({
+      ...p, url: new URL(new URL(p.url).pathname, process.env.SHOPIFY_ONLINE_STORE_URL || shop.primaryDomain.url).href,
+    })),
+    name: shop.name || editorial.store.name,
+    logo: shop.brand?.logo?.image?.url ?? editorial.store.logo,
   };
 
   const products = productNodes
     .map((node) => toProduct(node, brandByCollectionHandle))
     .sort((a, b) => a.title.localeCompare(b.title));
 
-  return { ...SITE_CONTENT, store, brands, products };
+  return { ...SITE_CONTENT, ...editorial, store, brands, products };
 }
 
-const cachedAssemble = unstable_cache(assembleLiveCatalog, ["shopify-live-catalog"], {
+const cachedAssemble = unstable_cache(assembleLiveCatalog, ["shopify-live-catalog", publicPreview ? "preview" : "full"], {
   revalidate: REVALIDATE_SECONDS,
   tags: ["shopify-catalog"],
 });
@@ -216,7 +221,7 @@ async function fetchRail({ sortKey, reverse, first }: HomeRailSpec): Promise<Pro
   return data.products.edges.map((edge) => toProduct(edge.node, brandByCollectionHandle));
 }
 
-const cachedRail = unstable_cache(fetchRail, ["shopify-home-rail"], {
+const cachedRail = unstable_cache(fetchRail, ["shopify-home-rail", publicPreview ? "preview" : "full"], {
   revalidate: REVALIDATE_SECONDS,
   tags: ["shopify-catalog"],
 });

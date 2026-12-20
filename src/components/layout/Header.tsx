@@ -45,6 +45,7 @@ export function Header() {
   const { count, open: openCart } = useCart();
   const catalog = useCatalog();
   const { store, brands } = catalog;
+  const newArrivals = <Link href={ROUTES.collection("new-arrivals")} className={NAV_LINK}>New Arrivals</Link>;
   const pathname = usePathname();
 
   const [searchOpen, setSearchOpen] = useState(false);
@@ -82,7 +83,7 @@ export function Header() {
   return (
     <header className="sticky top-0 z-50">
       <div className="overflow-hidden text-ellipsis whitespace-nowrap bg-noir-800 px-4 py-[7px] text-center font-sans text-2xs tracking-caps uppercase text-gold-200">
-        {isMobile ? ANNOUNCEMENT.compact : ANNOUNCEMENT.full}
+        {store.announcement || (isMobile ? ANNOUNCEMENT.compact : ANNOUNCEMENT.full)}
       </div>
 
       <div
@@ -135,7 +136,8 @@ export function Header() {
               >
                 Brands <Icon name="chevronDown" size={13} />
               </Link>
-              <Link href={ROUTES.about} className={NAV_LINK}>
+              {newArrivals}
+            <Link href={ROUTES.about} className={NAV_LINK}>
                 About
               </Link>
               <Link href={ROUTES.contact} className={NAV_LINK}>
@@ -233,6 +235,7 @@ export function Header() {
             <Link href={ROUTES.shop} className={NAV_LINK}>
               Shop All
             </Link>
+            {newArrivals}
             <Link href={ROUTES.about} className={NAV_LINK}>
               About
             </Link>

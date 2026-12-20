@@ -5,17 +5,18 @@ import { ButtonLink } from "@/components/ui/ButtonLink";
 import { RemoteImage } from "@/components/media/RemoteImage";
 import { Reveal } from "@/components/motion/Reveal";
 import { Container } from "@/components/layout/Container";
-import { SITE_CONTENT } from "@/data/site-content";
+
 import { useCatalog } from "@/data/catalog-context";
 import { ROUTES } from "@/constants/routes";
 import { formatINR } from "@/lib/format";
 import { getProduct } from "@/lib/selectors";
 
-const { banners } = SITE_CONTENT;
+
 
 /** Cinematic full-bleed hero — slow zoom, gold rule, featured-product chip, scroll cue. */
 export function Hero() {
   const catalog = useCatalog();
+  const { banners, store } = catalog;
   const featured = getProduct(catalog, "lattafa-khamrah");
 
   return (
@@ -43,18 +44,17 @@ export function Hero() {
         </Reveal>
         <Reveal delay={120} distance={26}>
           <h1 className="max-w-[15ch] text-5xl leading-tight text-ivory-50 max-mobile:text-3xl">
-            The Essence of Luxury, <em className="italic text-gold-200">From the Finest Houses</em>
+            {store.heroHeading || <>The Essence of Luxury, <em className="italic text-gold-200">From the Finest Houses</em></>}
           </h1>
         </Reveal>
         <Reveal delay={220} distance={20}>
           <p className="max-w-[44ch] font-sans text-lg font-light text-ivory-200 max-mobile:text-sm">
-            100% genuine fragrances from {catalog.brands.length} authorised partner houses — delivered across
-            India, cash on delivery available.
+            {store.heroDescription || `Authentic fragrances from ${catalog.brands.length} perfume houses. Pan-India delivery with partial COD available.`}
           </p>
         </Reveal>
         <Reveal delay={320} distance={20}>
           <div className="mt-2 flex flex-wrap items-center gap-3.5">
-            <ButtonLink inverse size="lg" href={ROUTES.collection("ahmed-al-maghribi")}>
+            <ButtonLink inverse size="lg" href="#best-sellers">
               Shop Best Sellers
             </ButtonLink>
             <ButtonLink inverse variant="outline" size="lg" href={ROUTES.brands}>

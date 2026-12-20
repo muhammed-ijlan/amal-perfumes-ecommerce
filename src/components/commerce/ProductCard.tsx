@@ -68,7 +68,9 @@ function ProductCardImpl({ product, compact = false, onAdd, className }: Product
             link below carries the accessible name). */}
         <Link href={href} className="absolute inset-0 z-[2] block" aria-hidden tabIndex={-1} />
 
-        {onAdd ? (
+        {(product.variants?.length ?? 0) > 1 ? (
+          <Link href={href} className="absolute bottom-2.5 left-2.5 right-2.5 z-[3] bg-noir-900 p-3 text-center text-xs text-gold-200">Choose options</Link>
+        ) : onAdd ? (
           <button
             type="button"
             className={[

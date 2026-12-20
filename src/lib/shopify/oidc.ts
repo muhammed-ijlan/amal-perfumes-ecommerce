@@ -14,13 +14,14 @@ const storeDomain = process.env.SHOPIFY_STORE_DOMAIN;
 const clientId = process.env.SHOPIFY_CUSTOMER_ACCOUNT_API_CLIENT_ID;
 const appUrl = process.env.APP_URL?.replace(/\/+$/, "");
 
-if (!storeDomain || !clientId || !appUrl) {
+export const accountsEnabled = Boolean(storeDomain && clientId && appUrl);
+if (!accountsEnabled && process.env.SHOPIFY_PUBLIC_PREVIEW !== "true") {
   throw new Error(
     "Missing Customer Account API env vars — set SHOPIFY_STORE_DOMAIN, SHOPIFY_CUSTOMER_ACCOUNT_API_CLIENT_ID and APP_URL in .env.local",
   );
 }
 
-export const CUSTOMER_ACCOUNT_CLIENT_ID = clientId;
+export const CUSTOMER_ACCOUNT_CLIENT_ID = clientId ?? "";
 export const REDIRECT_URI = `${appUrl}/api/auth/callback`;
 export const POST_LOGOUT_REDIRECT_URI = `${appUrl}/`;
 export const OAUTH_SCOPE = "openid email customer-account-api:full";

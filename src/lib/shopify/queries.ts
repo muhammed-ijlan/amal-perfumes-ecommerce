@@ -1,3 +1,5 @@
+import { publicPreview } from "./client";
+
 /** Storefront API GraphQL documents. Kept as plain strings — no codegen, to
  *  match this project's existing "no build-step magic" convention. */
 
@@ -69,10 +71,13 @@ const PRODUCT_FIELDS = `#graphql
   tags
   availableForSale
   description
-  variants(first: 1) {
+  variants(first: 20) {
     edges {
       node {
-        id
+        id title availableForSale
+        price { amount currencyCode }
+        compareAtPrice { amount currencyCode }
+        image { url }
       }
     }
   }
@@ -108,7 +113,7 @@ const PRODUCT_FIELDS = `#graphql
       currencyCode
     }
   }
-  ${PRODUCT_METAFIELDS_QUERY_FIELD}
+  ${publicPreview ? "" : PRODUCT_METAFIELDS_QUERY_FIELD}
 `;
 
 /** Full paginated product listing (catalogue assembly). */
@@ -165,7 +170,7 @@ export const PRODUCT_BY_HANDLE_QUERY = `#graphql
           }
         }
       }
-      variants(first: 1) {
+      variants(first: 20) {
         edges {
           node {
             id

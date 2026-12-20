@@ -7,11 +7,10 @@ import { RemoteImage } from "@/components/media/RemoteImage";
 import { Reveal } from "@/components/motion/Reveal";
 import { WhyChoose } from "@/features/home/sections/Showcase";
 import { ImmersiveCTA } from "@/features/home/sections/Editorial";
-import { SITE_CONTENT } from "@/data/site-content";
 import { getLiveCatalog } from "@/lib/shopify/live-catalog";
 import { ROUTES } from "@/constants/routes";
 
-const { banners } = SITE_CONTENT;
+
 
 const VALUES: ReadonlyArray<{ icon: IconName; title: string; text: string }> = [
   {
@@ -38,7 +37,7 @@ const VALUES: ReadonlyArray<{ icon: IconName; title: string; text: string }> = [
 
 /** About / Our Story — composed from the design's vision, heritage and values. */
 export async function AboutView() {
-  const { store, brands, products } = await getLiveCatalog();
+  const { store, brands, products, banners } = await getLiveCatalog();
 
   const sentences = store.vision.split(". ");
   const visionLead = (sentences[0] ?? store.vision).replace(/\.?$/, ".");
